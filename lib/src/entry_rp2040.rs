@@ -33,6 +33,9 @@ unsafe fn SWI_IRQ_0() {
 
 pub type InitFn = fn(Board) -> MappedBoard;
 
+/// Keyboard firmware entrypoint for RP2040. Takes an [`InitFn`] which is responsible for defining
+/// the board layout, for example to configure the keyboard switch pins for the left/right
+/// keyboard halves.
 pub fn run(init: InitFn) -> ! {
     let rtt_logger = rtt::init_rtt_logger();
 
@@ -84,10 +87,7 @@ async fn main_task(
     // TODO: delaying the logger until here is not ideal
     let usb_logger = usb::driver::setup_logger_and_keyboard(board.USB, events1).await;
 
-    let logger = LogMultiplexer {
-        outputs: [rtt_logger, usb_logger],
-    };
-    logger.init();
+    LogMultiplexer::new(&[rtt_logger, usb_logger]).init();
 
     log::error!("log_level: error");
     log::warn!("log_level: warn");

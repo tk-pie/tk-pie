@@ -1,13 +1,17 @@
+#[cfg(any(feature = "wired-hemicom", feature = "usb-hid"))]
+use crate::hal::{self, IUart};
 use crate::keyboard::KeyboardConfig;
+#[cfg(target_arch = "arm")]
 use crate::ws2812::Ws2812;
-use embassy_rp::{peripherals::*, Peri, Peripherals};
+#[cfg(target_arch = "arm")]
+use embassy_rp::{Peri, Peripherals, peripherals::*};
 
-/// Pinouts for the ItsyBitsy
+/// Pinouts for the ItsyBitsy (M0, IIRC)
 #[allow(dead_code, non_snake_case)]
-pub struct Board {
+#[cfg(target_arch = "arm")]
+pub struct Itsybitsy {
     pub USB: Peri<'static, USB>,
     pub UART0: Peri<'static, UART0>,
-    pub UART1: Peri<'static, UART1>,
     pub PIO0: Peri<'static, PIO0>,
     pub PIO1: Peri<'static, PIO1>,
     pub DMA_CH0: Peri<'static, DMA_CH0>,
@@ -49,28 +53,80 @@ pub struct Board {
     pub neopixel_power: Peri<'static, PIN_16>,
 }
 
+#[cfg(target_arch = "arm")]
+pub type Board = Itsybitsy;
+#[cfg(target_arch = "riscv32")]
+#[expect(non_snake_case)]
+pub struct Board {
+    pub UART0: esp_hal::peripherals::UART0<'static>,
+
+    pub GPIO0: esp_hal::peripherals::GPIO0<'static>,
+    pub GPIO1: esp_hal::peripherals::GPIO1<'static>,
+    pub GPIO2: esp_hal::peripherals::GPIO2<'static>,
+    pub GPIO3: esp_hal::peripherals::GPIO3<'static>,
+    pub GPIO4: esp_hal::peripherals::GPIO4<'static>,
+    pub GPIO5: esp_hal::peripherals::GPIO5<'static>,
+    pub GPIO6: esp_hal::peripherals::GPIO6<'static>,
+    pub GPIO7: esp_hal::peripherals::GPIO7<'static>,
+    pub GPIO8: esp_hal::peripherals::GPIO8<'static>,
+    pub GPIO9: esp_hal::peripherals::GPIO9<'static>,
+    pub GPIO10: esp_hal::peripherals::GPIO10<'static>,
+    pub GPIO11: esp_hal::peripherals::GPIO11<'static>,
+    pub GPIO12: esp_hal::peripherals::GPIO12<'static>,
+    pub GPIO13: esp_hal::peripherals::GPIO13<'static>,
+    pub GPIO14: esp_hal::peripherals::GPIO14<'static>,
+    pub GPIO15: esp_hal::peripherals::GPIO15<'static>,
+    pub GPIO16: esp_hal::peripherals::GPIO16<'static>,
+    pub GPIO17: esp_hal::peripherals::GPIO17<'static>,
+    pub GPIO18: esp_hal::peripherals::GPIO18<'static>,
+    pub GPIO19: esp_hal::peripherals::GPIO19<'static>,
+    pub GPIO20: esp_hal::peripherals::GPIO20<'static>,
+    pub GPIO21: esp_hal::peripherals::GPIO21<'static>,
+    pub GPIO22: esp_hal::peripherals::GPIO22<'static>,
+    pub GPIO23: esp_hal::peripherals::GPIO23<'static>,
+    pub GPIO24: esp_hal::peripherals::GPIO24<'static>,
+    pub GPIO25: esp_hal::peripherals::GPIO25<'static>,
+    pub GPIO26: esp_hal::peripherals::GPIO26<'static>,
+    pub GPIO27: esp_hal::peripherals::GPIO27<'static>,
+    pub GPIO28: esp_hal::peripherals::GPIO28<'static>,
+    pub GPIO29: esp_hal::peripherals::GPIO29<'static>,
+    pub GPIO30: esp_hal::peripherals::GPIO30<'static>,
+}
+
 /// A [Board] with the keyboard pins mapped.
 #[allow(dead_code, non_snake_case)]
 pub struct MappedBoard {
-    pub USB: Peri<'static, USB>,
-    pub UART0: Peri<'static, UART0>,
-    pub UART1: Peri<'static, UART1>,
     pub keyboard: KeyboardConfig,
-    pub rx: Peri<'static, PIN_1>,
-    pub tx: Peri<'static, PIN_0>,
+
+    #[cfg(target_arch = "arm")]
+    #[cfg(feature = "usb-hid")]
+    pub USB: Peri<'static, USB>,
+
+    /// UART for communication between left and right board.
+    #[cfg(feature = "wired-hemicom")]
+    pub UART0: <hal::Uart as IUart>::Peripheral,
+    /// UART RX pin.
+    #[cfg(feature = "wired-hemicom")]
+    pub rx: <hal::Uart as IUart>::RxPin,
+    /// UART TX pin.
+    #[cfg(feature = "wired-hemicom")]
+    pub tx: <hal::Uart as IUart>::TxPin,
+
     /// The pin controlling the onboard ItsyBitsy neopixel
+    #[cfg(target_arch = "arm")]
     pub neopixel: Ws2812<PIO0>,
 
     /// The pin controlling power for the onboard ItsyBitsy neopixel
+    #[cfg(target_arch = "arm")]
     pub neopixel_power: Peri<'static, PIN_16>,
 }
 
-impl From<Peripherals> for Board {
+#[cfg(target_arch = "arm")]
+impl From<embassy_rp::Peripherals> for Board {
     fn from(p: Peripherals) -> Self {
         Board {
             USB: p.USB,
             UART0: p.UART0,
-            UART1: p.UART1,
             PIO0: p.PIO0,
             PIO1: p.PIO1,
             DMA_CH0: p.DMA_CH0,

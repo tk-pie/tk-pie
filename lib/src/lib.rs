@@ -7,7 +7,7 @@ extern crate alloc;
 extern crate cortex_m_rt;
 
 #[cfg(target_os = "none")]
-pub mod allocator;
+pub mod board;
 #[cfg(target_os = "none")]
 pub mod hal;
 #[cfg(target_os = "none")]
@@ -16,7 +16,7 @@ pub mod keyboard;
 pub mod spawners;
 
 #[cfg(all(target_os = "none", target_arch = "arm"))]
-pub mod board;
+pub mod allocator;
 #[cfg(all(target_os = "none", target_arch = "arm"))]
 pub mod interrupts;
 #[cfg(all(target_os = "none", target_arch = "arm"))]
@@ -41,6 +41,10 @@ pub mod usb;
 pub mod util;
 
 #[cfg(all(target_os = "none", target_arch = "arm"))]
-mod entry;
+mod entry_rp2040;
 #[cfg(all(target_os = "none", target_arch = "arm"))]
-pub use entry::*;
+pub use entry_rp2040::*;
+#[cfg(all(target_os = "none", target_arch = "riscv32"))]
+mod entry_esp32;
+#[cfg(all(target_os = "none", target_arch = "riscv32"))]
+pub use entry_esp32::*;

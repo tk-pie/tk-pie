@@ -1,0 +1,33 @@
+[package]
+name = "tk-pie-esp32"
+authors = ["Joakim Hulthe <joakim@hulthe.net>"]
+description = "Keyboard firmware"
+edition = "2024"
+
+[[bin]]
+name = "tk-pie-esp32-left"
+path = "src/left.rs"
+
+# TODO:
+# [[bin]]
+# name = "tk-pie-esp32-right"
+# path = "src/right.rs"
+
+[target.'cfg(all(target_os = "none", target_arch = "riscv32"))'.dependencies]
+embassy-executor = { workspace = true, features = ["nightly", "executor-thread", "embassy-time-driver"] }
+embassy-futures.workspace = true
+embassy-sync.workspace = true
+embassy-time.workspace = true
+esp-alloc = { workspace = true, features = ["esp32c6"] }
+esp-backtrace = { workspace = true, features = ["esp32c6", "panic-handler", "println"] }
+esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
+esp-hal = { workspace = true, features = ["esp32c6", "unstable"] }
+esp-rtos = { workspace = true, features = ["esp32c6", "log-04", "embassy", "esp-radio"] }
+log.workspace = true
+postcard = { workspace = true, features = ["alloc"] }
+tk-pie = { workspace = true, default-features = false, features= ["n-key-rollover"] }
+
+[build-dependencies]
+tk-pie.workspace = true
+ron.workspace = true
+postcard = { workspace = true, features = ["use-std"] }

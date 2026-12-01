@@ -52,6 +52,8 @@ pub struct KeyboardConfig {
     pub pins: [AnyPin<'static>; SWITCH_COUNT],
     /// Array of LED indices of each switch
     pub led_map: [usize; SWITCH_COUNT],
+    /// X,Y coordinate of each switch. Used for switch LED animations.
+    pub switch_coords: [(u16, u16); SWITCH_COUNT],
     /// Matrix of layers. Stored as rows of columns.
     pub layers: Vec<Vec<Layer>>,
     pub led_driver: LedDriver,
@@ -66,6 +68,8 @@ struct State {
     layers: SwapCellRead<Layers>,
     /// Array of LED indices of each switch
     led_map: [usize; SWITCH_COUNT],
+    /// X,Y coordinate of each switch. Used for switch LED animations.
+    switch_coords: [(u16, u16); SWITCH_COUNT],
     lights: Lights<LedDriver, SWITCH_COUNT>,
 }
 
@@ -134,6 +138,7 @@ impl KeyboardConfig {
             layers: layers_read,
             lights: Lights::new(self.led_driver),
             led_map: self.led_map,
+            switch_coords: self.switch_coords,
         });
 
         for (i, pin) in self.pins.into_iter().enumerate() {
@@ -215,8 +220,11 @@ impl KbEventsTx {
 
 // TODO: make all of these configurable
 pub const MOD_TAP_TIME: Duration = Duration::from_millis(200);
-pub const SWITCH_COUNT: usize = 18;
 pub const DEBOUNCE_THRESHOLD: Duration = Duration::from_millis(15);
+pub const SWITCH_COUNT: usize = cfg_select! {
+    target_arch = "arm" => 18,
+    target_arch = "riscv32" => 6, // TODO
+};
 
 /// Task for monitoring a single switch pin, and handling button presses.
 #[cfg(target_arch = "arm")]

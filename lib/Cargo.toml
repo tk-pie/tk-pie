@@ -51,8 +51,10 @@ usbd-hid.workspace = true
 
 # Dependencies for embedded RISC-V
 [target.'cfg(all(target_os = "none", target_arch = "riscv32"))'.dependencies]
-embassy-executor = { workspace = true, features = ["platform-riscv32", "nightly", "executor-thread", "embassy-time-driver"] }
-esp-hal = { workspace = true, features = ["esp32c6"] }
+embassy-executor = { workspace = true, features = ["nightly", "executor-thread", "embassy-time-driver"] }
+esp-hal = { workspace = true, features = ["esp32c6", "unstable"] }
+esp-rtos = { workspace = true, features = ["esp32c6", "log-04", "embassy", "esp-radio"] }
+esp-println = { workspace = true, features = ["esp32c6", "log-04"] }
 
 # Dev-dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]
@@ -60,6 +62,9 @@ embassy-time = { workspace = true, features = ["std", "generic-queue-128"] }
 simple_logger.workspace = true
 
 [features]
+default = ["n-key-rollover", "usb-hid", "wired-hemicom"]
+
 std = []
-default = ["n-key-rollover"]
 n-key-rollover=[]
+wired-hemicom=[]
+usb-hid=[]

@@ -50,6 +50,26 @@ fn main() -> ! {
                 board.miso.into(),
             ],
             led_map: [0, 1, 2, 3, 4, 9, 8, 7, 6, 5, 10, 11, 12, 13, 14, 15, 16, 17],
+            switch_coords: [
+                (0, 1), // switch 0 is at x=0, y=1
+                (1, 1), // etc..
+                (2, 1),
+                (3, 1),
+                (4, 1),
+                (4, 2),
+                (3, 2),
+                (2, 2),
+                (1, 2),
+                (0, 2),
+                (0, 3),
+                (1, 3),
+                (2, 3),
+                (3, 3),
+                (4, 3),
+                (2, 4),
+                (3, 4),
+                (4, 4),
+            ],
             led_driver: Ws2812::new(board.PIO1, Irqs, board.DMA_CH1, board.d5),
             layers,
         };
@@ -59,7 +79,6 @@ fn main() -> ! {
         MappedBoard {
             USB: board.USB,
             UART0: board.UART0,
-            UART1: board.UART1,
 
             keyboard,
 

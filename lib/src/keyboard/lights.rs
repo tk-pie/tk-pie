@@ -116,31 +116,33 @@ pub(super) async fn task(mut events: KbEvents, state: &'static State) {
 }
 
 async fn play_shader(state: &'static State, shader: &impl Shader) {
-    // TODO make configurable
-    const SWITCH_COORDS: [(u16, u16); SWITCH_COUNT] = [
-        (0, 1), // switch 0 is at x=0, y=1
-        (1, 1), // etc..
-        (2, 1),
-        (3, 1),
-        (4, 1),
-        (4, 2),
-        (3, 2),
-        (2, 2),
-        (1, 2),
-        (0, 2),
-        (0, 3),
-        (1, 3),
-        (2, 3),
-        (3, 3),
-        (4, 3),
-        (2, 4),
-        (3, 4),
-        (4, 4),
-    ];
+    // // TODO make configurable
+    // const SWITCH_COORDS: [(u16, u16); SWITCH_COUNT] = [
+    //     (0, 1), // switch 0 is at x=0, y=1
+    //     (1, 1), // etc..
+    //     (2, 1),
+    //     (3, 1),
+    //     (4, 1),
+    //     (4, 2),
+    //     (3, 2),
+    //     (2, 2),
+    //     (1, 2),
+    //     (0, 2),
+    //     (0, 3),
+    //     (1, 3),
+    //     (2, 3),
+    //     (3, 3),
+    //     (4, 3),
+    //     (2, 4),
+    //     (3, 4),
+    //     (4, 4),
+    // ];
 
     const BRIGHTNESS: f32 = 1.00;
 
-    let switch_coords = SWITCH_COORDS.map(|(x, y)| (f32::from(x) / 4.0, f32::from(y) / 4.0));
+    let switch_coords = state
+        .switch_coords
+        .map(|(x, y)| (f32::from(x) / 4.0, f32::from(y) / 4.0));
 
     let animate_shader = async {
         loop {

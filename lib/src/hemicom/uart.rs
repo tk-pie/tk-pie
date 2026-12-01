@@ -1,60 +1,47 @@
 //! UART implementation of communication between keyboard halves
 
 use bytemuck::cast;
-use embassy_rp::Peri;
-use embassy_rp::peripherals::{PIN_0, PIN_1, UART0};
-use embassy_rp::uart::{self, BufferedUartRx, BufferedUartTx, DataBits, Parity, StopBits};
 use embassy_sync::pubsub::PubSubBehavior;
 use embedded_io_async::{Read, Write};
 use futures::{FutureExt, select_biased};
 use heapless::Vec;
-use static_cell::StaticCell;
 
 use super::{
     HEADER_LEN, Header, MAX_BODY_LEN, Message, RESEND_COUNT, RX_BUF_CAP, USB_EVENTS_OUT,
     compare_seqnums,
 };
 
+use crate::hal::{self, IUart, shared::uart};
 use crate::{
     event::Half,
-    interrupts::Irqs,
     keyboard::{KbEvents, KbEventsRx, KbEventsTx},
     spawners::Spawners,
     usb::USB_EVENTS,
 };
 
-type Device = UART0;
-
 /// Spawn a task to forward keyboard and usb events between keyboard halves.
 pub async fn start(
-    tx: Peri<'static, PIN_0>,
-    rx: Peri<'static, PIN_1>,
-    uart: Peri<'static, Device>,
+    tx: <hal::Uart as IUart>::TxPin,
+    rx: <hal::Uart as IUart>::RxPin,
+    uart: <hal::Uart as IUart>::Peripheral,
     board: Half,
     spawners: Spawners,
     events: KbEvents,
 ) {
-    static TX_BUF: StaticCell<[u8; 256]> = StaticCell::new();
-    static RX_BUF: StaticCell<[u8; 256]> = StaticCell::new();
+    let config = uart::Config {
+        baudrate: 115200,
+        data_bits: uart::DataBits::_8,
+        stop_bits: uart::StopBits::_2,
+        parity: uart::Parity::Odd,
+    };
 
-    let mut config = uart::Config::default();
-    config.baudrate = 115200;
-    config.data_bits = DataBits::DataBits8;
-    config.stop_bits = StopBits::STOP2;
-    config.parity = Parity::ParityOdd;
+    let uart = hal::Uart::configure(uart, tx, rx, config);
 
-    let uart = embassy_rp::uart::BufferedUart::new(
-        uart,
-        tx,
-        rx,
-        Irqs,
-        TX_BUF.init_with(|| [0u8; 256]),
-        RX_BUF.init_with(|| [0u8; 256]),
-        config,
-    );
-
-    let (tx, rx) = uart.split();
+    let (tx, rx) = IUart::split(uart);
     let (events_rx, events_tx) = events.split();
+
+    // TODO: on ARM we could get away with sending the UART halves to different 'threads'.
+    // Not possible for ESP32, since the UART send/recv-halves aren't Send.
     spawners
         .med
         .spawn(send_messages(events_rx, tx, board).unwrap());
@@ -64,7 +51,7 @@ pub async fn start(
 }
 
 #[embassy_executor::task]
-async fn send_messages(mut events: KbEventsRx, mut tx: BufferedUartTx, this_half: Half) -> ! {
+async fn send_messages(mut events: KbEventsRx, mut tx: hal::UartTx, this_half: Half) -> ! {
     let mut buf = [0u8; HEADER_LEN + MAX_BODY_LEN];
     let mut counter = 0u8;
     let mut seqnum = 0u16;
@@ -112,7 +99,7 @@ async fn send_messages(mut events: KbEventsRx, mut tx: BufferedUartTx, this_half
 }
 
 #[embassy_executor::task]
-async fn receive_messages(mut events: KbEventsTx, mut rx: BufferedUartRx) -> ! {
+async fn receive_messages(mut events: KbEventsTx, mut rx: hal::UartRx) -> ! {
     let mut buf: heapless::Vec<u8, RX_BUF_CAP> = Vec::new();
     let mut newest_seen_seqnum = 0u16;
 
@@ -180,7 +167,7 @@ async fn receive_messages(mut events: KbEventsTx, mut rx: BufferedUartRx) -> ! {
         }
 
         let mut chunk = [0u8; 128];
-        let n = match rx.read(&mut chunk).await {
+        let n = match Read::read(&mut rx, &mut chunk).await {
             Ok(n) => n,
             Err(e) => {
                 log::error!("uart error: {:?}", e);

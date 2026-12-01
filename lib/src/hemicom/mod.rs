@@ -2,7 +2,7 @@
 
 use core::mem::size_of;
 
-use bytemuck::{bytes_of, AnyBitPattern, NoUninit};
+use bytemuck::{AnyBitPattern, NoUninit, bytes_of};
 use crc_any::CRCu16;
 use embassy_sync::channel::Channel;
 use rend::u16_le;
@@ -12,7 +12,7 @@ use crate::event::switch;
 use crate::usb::UsbEvent;
 use crate::util::CS;
 
-#[cfg(target_arch = "arm")]
+#[cfg(target_os = "none")]
 pub mod uart;
 
 /// Channel for [UsbEvent]s to be sent on the uart line.
@@ -138,7 +138,7 @@ pub fn compare_seqnums(new: u16, known: u16) -> SeqnumResult {
 
 #[cfg(all(target_arch = "x86_64", test))]
 mod tests {
-    use crate::hemicom::{compare_seqnums, SeqnumResult, BAD_SEQNUM_THRESHOLD};
+    use crate::hemicom::{BAD_SEQNUM_THRESHOLD, SeqnumResult, compare_seqnums};
 
     use super::Header;
 

@@ -1,3 +1,4 @@
+use alloc::boxed::Box;
 use core::{fmt::Arguments, sync::atomic::Ordering};
 
 use embassy_time::Instant;
@@ -5,11 +6,9 @@ use log::{Level, Metadata, Record};
 use portable_atomic::AtomicBool;
 use static_cell::StaticCell;
 
-pub const LOGGER_OUTPUTS: usize = 2;
-
 /// A logger which timestamps logs and forwards them to mutiple other loggers.
 pub struct LogMultiplexer {
-    pub outputs: [&'static dyn LogOutput; LOGGER_OUTPUTS],
+    outputs: Box<[&'static dyn LogOutput]>,
 }
 
 pub struct TimestampedRecord<'a> {
@@ -20,6 +19,12 @@ pub struct TimestampedRecord<'a> {
 }
 
 impl LogMultiplexer {
+    pub fn new(outputs: &[&'static dyn LogOutput]) -> Self {
+        Self {
+            outputs: outputs.into(),
+        }
+    }
+
     /// Set this as the global logger.
     ///
     /// Calling this function more than once does nothing.
