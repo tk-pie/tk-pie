@@ -58,6 +58,7 @@ esp-println = { workspace = true, features = ["esp32c6", "log-04"] }
 esp-alloc = { workspace = true, features = ["esp32c6"] }
 esp-backtrace = { workspace = true, features = ["esp32c6", "panic-handler", "println"] }
 esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
+niceview-lib.workspace = true
 
 # Dev-dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]
