@@ -5,13 +5,12 @@ description = "Keyboard firmware"
 edition = "2024"
 
 [[bin]]
-name = "tk-pie-esp32-left"
+name = "left"
 path = "src/left.rs"
 
-# TODO:
-# [[bin]]
-# name = "tk-pie-esp32-right"
-# path = "src/right.rs"
+[[bin]]
+name = "right"
+path = "src/right.rs"
 
 [target.'cfg(all(target_os = "none", target_arch = "riscv32"))'.dependencies]
 embassy-executor = { workspace = true, features = ["nightly", "executor-thread", "embassy-time-driver"] }

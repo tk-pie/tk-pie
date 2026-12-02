@@ -14,7 +14,8 @@ fn main() {
 
     println!("cargo:rustc-link-arg-bins=-Tlinkall.x");
 
-    serialize_layout("./layers.ron", "./src/layers.pc");
+    serialize_layout("./left.layers.ron", "./src/left.layers.pc");
+    serialize_layout("./right.layers.ron", "./src/right.layers.pc");
 }
 
 fn serialize_layout(ron_path: &str, postcard_path: &str) {
