@@ -56,3 +56,6 @@ pub mod niceview;
 /// ESP32 integration of niceview display.
 #[cfg(all(target_os = "none", target_arch = "riscv32", feature = "niceview"))]
 pub mod esp32_niceview;
+
+#[cfg(any(test, all(target_os = "none", target_arch = "riscv32")))]
+pub mod gpio_expander;
