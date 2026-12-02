@@ -5,21 +5,22 @@ A split keyboard design and firmware.
 
 ## Directory
 
-### `/lib`
+### `./lib`
 A rust library, and the bulk of the keyboard firmware implementation.
 Written using the Embassy framework.
 
-### `/left` and `/right`
-Rust binaries, one for each half of the split keyboard.
-Most of the actual logic is implemented in `/lib`.
+### `./esp32` and `./rp2040`
+Rust binaries, one for the rp2040-based tk-pie v1, and another for the
+esp32-based v2. Each crate contains two binss, one for each half of the
+split keyboard. Most of the actual logic is implemented in `/lib`.
 
-### `/schematic`
+### `./schematic`
 KiCad schematics of the keyboard PCBs.
 
-### `/case`
+### `./case`
 3d-printable files of the keyboard case and related plastics.
 
-### `/editor`
+### `./editor`
 A graphical program for configuring the keyboard layout. Work in progress.
 
 
@@ -35,7 +36,17 @@ By default, this is the case. The target can be configured in your editor, or in
 `.cargo/config.toml`
 
 
-## Firmware development
+## Firmware development (esp32)
+
+Required tools:
+- Rust
+- `espflash` for flashing the firmware.
+
+To flash:
+- plug in the keyboard,
+- `cargo r -r -p tk-pie-esp32 --target riscv32imac-unknown-none-elf --bin left` (or `--bin right`)
+
+## Firmware development (rp2040)
 
 Required tools:
 - Rust
@@ -45,8 +56,7 @@ Required tools:
 
 To flash:
 - plug in the probe,
-- `cd` into either `left` or `right`
-- `cargo run`
+- `cargo run -p tk-pie-rp2040 --target thumbv6m-none-eabi --bin left` (or `--bin right`)
 
 ### Running tests
 The keyboad library comes with some unit tests:
