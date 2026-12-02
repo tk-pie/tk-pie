@@ -48,3 +48,5 @@ pub use entry_rp2040::*;
 mod entry_esp32;
 #[cfg(all(target_os = "none", target_arch = "riscv32"))]
 pub use entry_esp32::*;
+#[cfg(any(test, all(target_os = "none", target_arch = "riscv32")))]
+pub mod gpio_expander;
