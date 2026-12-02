@@ -55,6 +55,9 @@ embassy-executor = { workspace = true, features = ["nightly", "executor-thread",
 esp-hal = { workspace = true, features = ["esp32c6", "unstable"] }
 esp-rtos = { workspace = true, features = ["esp32c6", "log-04", "embassy", "esp-radio"] }
 esp-println = { workspace = true, features = ["esp32c6", "log-04"] }
+esp-alloc = { workspace = true, features = ["esp32c6"] }
+esp-backtrace = { workspace = true, features = ["esp32c6", "panic-handler", "println"] }
+esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
 
 # Dev-dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]

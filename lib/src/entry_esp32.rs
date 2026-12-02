@@ -20,6 +20,16 @@ pub type InitFn = fn(Board) -> MappedBoard;
 /// the board layout, for example to configure the keyboard switch pins for the left/right
 /// keyboard halves.
 pub async fn run(spawner: Spawner, init: InitFn) -> ! {
+    // Log print panics usinng esp_println
+    use esp_backtrace as _;
+
+    // Initialize allocator
+    esp_alloc::heap_allocator!(size: 32 * 1024);
+
+    // Embed crate info in firmware using esp_idf bootloader format
+    esp_bootloader_esp_idf::esp_app_desc!();
+
+    // Use esp_println as the `log` logger
     esp_println::logger::init_logger_from_env(); // Check ESP_LOG
 
     let p = esp_hal::init(Default::default());

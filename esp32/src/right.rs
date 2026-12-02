@@ -11,14 +11,7 @@ extern crate alloc;
 #[esp_rtos::main]
 async fn main(spawner: embassy_executor::Spawner) -> ! {
     use alloc::vec::Vec;
-    use esp_backtrace as _;
     use tk_pie::{board::MappedBoard, event::Half, keyboard::KeyboardConfig, layer::Layer};
-
-    // TODO: move to lib
-    esp_alloc::heap_allocator!(size: 32 * 1024);
-
-    // TODO: move to lib
-    esp_bootloader_esp_idf::esp_app_desc!();
 
     tk_pie::run(spawner, |board| {
         use tk_pie::lights::NoopLightDriver;
