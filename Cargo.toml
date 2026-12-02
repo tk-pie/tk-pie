@@ -2,8 +2,7 @@
 members = [
     "./lib",
     "./esp32",
-    "./left",
-    "./right",
+    "./rp2040",
     "./editor",
 ]
 

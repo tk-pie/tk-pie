@@ -24,12 +24,11 @@ fn main() {
     }
 
     memory();
-    serialize_layout("./layers.ron", "./src/layers.pc");
+    serialize_layout("./left.layers.ron", "./src/left.layers.pc");
+    serialize_layout("./right.layers.ron", "./src/right.layers.pc");
 }
 
 fn memory() {
-    // Put `memory.x` in our output directory and ensure it's
-    // on the linker search path.
     // Put `memory.x` in our output directory and ensure it's
     // on the linker search path.
     let out = &PathBuf::from(env::var_os("OUT_DIR").unwrap());
@@ -53,6 +52,7 @@ fn memory() {
 
 fn serialize_layout(ron_path: &str, postcard_path: &str) {
     println!("cargo:rerun-if-changed={ron_path}");
+    println!("cargo:rerun-if-changed={postcard_path}");
 
     let layers = fs::read_to_string(ron_path).expect("Failed to read .ron");
     let layers: Vec<Vec<Layer>> = ron::from_str(&layers).expect("Failed to deserialize .ron");

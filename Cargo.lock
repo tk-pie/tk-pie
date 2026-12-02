@@ -3307,22 +3307,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
-name = "left"
-version = "0.0.0"
-dependencies = [
- "cortex-m-rt",
- "embassy-executor",
- "embassy-futures",
- "embassy-rp",
- "embassy-sync 0.8.0",
- "embassy-time",
- "log",
- "postcard",
- "ron",
- "tk-pie",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.190"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4583,22 +4567,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47b34b781b31e5d73e9fbc8689c70551fd1ade9a19e3e28cfec8580a79290cc4"
 
 [[package]]
-name = "right"
-version = "0.0.0"
-dependencies = [
- "cortex-m-rt",
- "embassy-executor",
- "embassy-futures",
- "embassy-rp",
- "embassy-sync 0.8.0",
- "embassy-time",
- "log",
- "postcard",
- "ron",
- "tk-pie",
-]
-
-[[package]]
 name = "riscv"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5532,6 +5500,22 @@ dependencies = [
  "esp-bootloader-esp-idf",
  "esp-hal",
  "esp-rtos",
+ "log",
+ "postcard",
+ "ron",
+ "tk-pie",
+]
+
+[[package]]
+name = "tk-pie-rp2040"
+version = "0.0.0"
+dependencies = [
+ "cortex-m-rt",
+ "embassy-executor",
+ "embassy-futures",
+ "embassy-rp",
+ "embassy-sync 0.8.0",
+ "embassy-time",
  "log",
  "postcard",
  "ron",

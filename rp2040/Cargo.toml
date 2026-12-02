@@ -1,8 +1,16 @@
 [package]
-name = "left"
+name = "tk-pie-rp2040"
 authors = ["Joakim Hulthe <joakim@hulthe.net>"]
 description = "Keyboard firmware"
 edition = "2024"
+
+[[bin]]
+name = "left"
+path = "src/left.rs"
+
+[[bin]]
+name = "right"
+path = "src/right.rs"
 
 [target.thumbv6m-none-eabi.dependencies]
 tk-pie.workspace = true
