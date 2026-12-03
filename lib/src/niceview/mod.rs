@@ -1,8 +1,4 @@
-#![no_std]
-#![no_main]
-#![deny(missing_docs)]
-
-//! Lib for generic display handling.
+//! Platform-independent display handling for the NiceView screen.
 
 use color::Color;
 
@@ -27,7 +23,7 @@ pub use typography::TextVariant;
 
 use typography::font_for_variant;
 
-pub use crate::images::generated::Icon;
+pub use crate::niceview::images::generated::Icon;
 
 /// A display used on the keyboard.
 #[allow(async_fn_in_trait)]

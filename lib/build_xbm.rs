@@ -9,11 +9,11 @@ use std::{
 
 use quote::{ToTokens, quote};
 
-#[path = "src/image.rs"]
+#[path = "src/niceview/image.rs"]
 mod my_image;
 
 const RAW_IMAGE_DIR: &'static str = "./resources/bitmap";
-const IMAGE_OUTPUT_DIR: &'static str = "./src/images/generated/";
+const IMAGE_OUTPUT_DIR: &'static str = "./src/niceview/images/generated/";
 
 const MOD_FILE_NAME: &'static str = "mod.rs";
 const RUST_FILE_EXTENSION: &'static str = ".rs";
@@ -79,7 +79,7 @@ pub fn generate_for_xbm_file(input_file_name: &'static str, output_name: &'stati
         .collect();
 
     let output = quote! {
-        use crate::image::Image;
+        use crate::niceview::image::Image;
 
         pub const IMAGE_DATA: Image<#width, #byte_width, #height>  = Image {
             rows: [ #rows ]
@@ -190,7 +190,7 @@ pub fn generate_mod_file() {
     };
 
     let content = quote! {
-        use crate::image::ImageIterator;
+        use crate::niceview::image::ImageIterator;
 
         #mods
 

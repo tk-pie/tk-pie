@@ -6,7 +6,7 @@ use esp_hal::{
     spi::master::SpiDma,
     Async,
 };
-use niceview_lib::{color::Color, KeyboardDisplay};
+use crate::niceview::{color::Color, KeyboardDisplay};
 
 /// Display width in pixels.
 const WIDTH: usize = 160;

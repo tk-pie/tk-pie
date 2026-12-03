@@ -37,6 +37,12 @@ embedded-alloc = { workspace = true, features = ["llff"] }
 embedded-io-async.workspace = true
 postcard = { workspace = true, features = ["alloc"] }
 
+# NiceView display rendering (enabled via the `niceview` feature).
+eg-bdf = { workspace = true, optional = true }
+embedded-graphics = { workspace = true, optional = true }
+# For video rendering.
+miniz_oxide = { workspace = true, optional = true }
+
 # Dependencies for embedded ARM
 [target.'cfg(all(target_os = "none", target_arch = "arm"))'.dependencies]
 cortex-m.workspace = true
@@ -58,12 +64,17 @@ esp-println = { workspace = true, features = ["esp32c6", "log-04"] }
 esp-alloc = { workspace = true, features = ["esp32c6"] }
 esp-backtrace = { workspace = true, features = ["esp32c6", "panic-handler", "println"] }
 esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
-niceview-lib.workspace = true
 
 # Dev-dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]
 embassy-time = { workspace = true, features = ["std", "generic-queue-128"] }
 simple_logger.workspace = true
+
+[build-dependencies]
+eg-font-converter = { workspace = true }
+proc-macro2.workspace = true
+quote.workspace = true
+rust-format.workspace = true
 
 [features]
 default = ["n-key-rollover", "usb-hid", "wired-hemicom"]
@@ -72,3 +83,4 @@ std = []
 n-key-rollover=[]
 wired-hemicom=[]
 usb-hid=[]
+niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide"]

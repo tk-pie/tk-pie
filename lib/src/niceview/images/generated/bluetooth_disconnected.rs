@@ -1,4 +1,4 @@
-use crate::image::Image;
+use crate::niceview::image::Image;
 pub const IMAGE_DATA: Image<9usize, 2usize, 9usize> = Image {
     rows: [
         [0x11, 0x00],

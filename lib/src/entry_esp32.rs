@@ -1,11 +1,20 @@
 use embassy_executor::Spawner;
-use esp_hal::timer::timg::TimerGroup;
+use embassy_time::{Duration, Timer};
+use esp_hal::{
+    gpio::{Level, Output, OutputConfig},
+    spi::{self, Mode, master::Spi},
+    time::Rate,
+    timer::timg::TimerGroup,
+};
 
 #[cfg(feature = "wired-hemicom")]
 use crate::hemicom::uart;
 use crate::{
     board::{Board, MappedBoard},
+    esp32_niceview::NiceView,
+    event::Half,
     keyboard::KbEvents,
+    niceview::{KeyboardDisplay, TextVariant},
     spawners::Spawners,
     util::stall,
 };
@@ -69,9 +78,6 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         GPIO18: p.GPIO18,
         GPIO19: p.GPIO19,
         GPIO20: p.GPIO20,
-        GPIO21: p.GPIO21,
-        GPIO22: p.GPIO22,
-        GPIO23: p.GPIO23,
         GPIO24: p.GPIO24,
         GPIO25: p.GPIO25,
         GPIO26: p.GPIO26,
@@ -82,13 +88,37 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     };
 
     let board: MappedBoard = init(board);
-    #[cfg(feature = "wired-hemicom")]
+
+    let niceview = {
+        // Required SPI config for the NiceView.
+        let spi_config = spi::master::Config::default()
+            .with_frequency(Rate::from_mhz(1))
+            .with_mode(Mode::_0)
+            .with_write_bit_order(spi::BitOrder::LsbFirst)
+            .with_read_bit_order(spi::BitOrder::LsbFirst);
+
+        // NiceView CS is active high.
+        let cs = Output::new(p.GPIO23, Level::Low, OutputConfig::default());
+
+        let spi = Spi::new(p.SPI2, spi_config)
+            .expect("SPI config is valid")
+            .with_sck(p.GPIO22)
+            .with_mosi(p.GPIO21)
+            .with_dma(p.DMA_CH0)
+            .into_async();
+
+        NiceView::new(spi, cs)
+    };
+
     let half = board.keyboard.half;
+
     let Some([events1, events2]) = board.keyboard.create(spawners).await else {
         log::error!("failed to create keyboard");
         stall().await;
     };
     spawners.low.spawn(test_log_keystrokes(events1).unwrap());
+
+    spawners.low.spawn(niceview_task(niceview, half).unwrap());
 
     #[cfg(not(feature = "wired-hemicom"))]
     drop(events2);
@@ -109,5 +139,25 @@ async fn test_log_keystrokes(mut events: KbEvents) {
     loop {
         let event = events.recv().await;
         log::info!("[test] got event: {event:?}");
+    }
+}
+
+/// Draws `TK-Pie` and the keyboard half onto the NiceView display.
+#[embassy_executor::task]
+async fn niceview_task(mut display: crate::esp32_niceview::NiceView, half: crate::event::Half) {
+    let half_label = match half {
+        Half::Left => "Left",
+        Half::Right => "Right",
+    };
+
+    display.clear_display().await;
+
+    loop {
+        display.fill_white();
+        display.draw_text("TK-Pie", 10, 24, TextVariant::LargeBold);
+        display.draw_text(half_label, 10, 52, TextVariant::Large);
+        display.flush().await;
+
+        Timer::after(Duration::from_secs(1)).await;
     }
 }
