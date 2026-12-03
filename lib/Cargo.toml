@@ -1,7 +1,7 @@
 [package]
 name = "tk-pie"
 version = "0.1.0"
-authors = ["Joakim Hulthe <joakim@hulthe.net>", "Carl Holmberg <holmberg.carl.j@gmail.com"]
+authors = ["Joakim Hulthe <joakim@hulthe.net>"]
 description = "Tk🥧 keyboard firmware"
 edition = "2024"
 
