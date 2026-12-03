@@ -9,10 +9,13 @@ use esp_hal::{
 
 #[cfg(feature = "wired-hemicom")]
 use crate::hemicom::uart;
+use core::fmt::Write;
+use embassy_futures::select::{Either, select};
+
 use crate::{
     board::{Board, MappedBoard},
     esp32_niceview::NiceView,
-    event::Half,
+    event::{Half, switch::EventKind},
     keyboard::KbEvents,
     niceview::{KeyboardDisplay, TextVariant},
     spawners::Spawners,
@@ -112,13 +115,13 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
 
     let half = board.keyboard.half;
 
-    let Some([events1, events2]) = board.keyboard.create(spawners).await else {
+    let Some([events1, events2, events3]) = board.keyboard.create(spawners).await else {
         log::error!("failed to create keyboard");
         stall().await;
     };
     spawners.low.spawn(test_log_keystrokes(events1).unwrap());
 
-    spawners.low.spawn(niceview_task(niceview, half).unwrap());
+    spawners.low.spawn(niceview_task(niceview, half, events3).unwrap());
 
     #[cfg(not(feature = "wired-hemicom"))]
     drop(events2);
@@ -142,9 +145,13 @@ async fn test_log_keystrokes(mut events: KbEvents) {
     }
 }
 
-/// Draws `TK-Pie` and the keyboard half onto the NiceView display.
+/// Draws `TK-Pie`, the keyboard half, and the last-pressed switch onto the NiceView display.
 #[embassy_executor::task]
-async fn niceview_task(mut display: crate::esp32_niceview::NiceView, half: crate::event::Half) {
+async fn niceview_task(
+    mut display: crate::esp32_niceview::NiceView,
+    half: crate::event::Half,
+    mut events: KbEvents,
+) {
     let half_label = match half {
         Half::Left => "Left",
         Half::Right => "Right",
@@ -152,12 +159,26 @@ async fn niceview_task(mut display: crate::esp32_niceview::NiceView, half: crate
 
     display.clear_display().await;
 
+    let mut last_switch: Option<usize> = None;
+
     loop {
         display.fill_white();
         display.draw_text("TK-Pie", 10, 24, TextVariant::LargeBold);
         display.draw_text(half_label, 10, 52, TextVariant::Large);
+        if let Some(sw) = last_switch {
+            let mut buf = heapless::String::<16>::new();
+            let _ = write!(buf, "Switch {sw}");
+            display.draw_text(buf.as_str(), 10, 66, TextVariant::Regular);
+        }
         display.flush().await;
 
-        Timer::after(Duration::from_secs(1)).await;
+        match select(Timer::after(Duration::from_secs(1)), events.recv()).await {
+            Either::First(()) => {}
+            Either::Second(ev) => {
+                if let EventKind::Press { .. } = ev.kind {
+                    last_switch = Some(ev.source_button);
+                }
+            }
+        }
     }
 }
