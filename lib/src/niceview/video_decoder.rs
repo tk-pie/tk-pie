@@ -1,5 +1,3 @@
-use core::slice::Iter;
-
 use miniz_oxide::inflate::decompress_to_vec_with_limit;
 
 /// A video decoder for our in-house video compression.
