@@ -4,7 +4,7 @@ use eg_font_converter::{FontConverter, Mapping};
 use crate::build_xbm::generate_mod_file;
 
 const RAW_FONT_DIR: &'static str = "./resources/fonts/bdf";
-const FONT_OUTPUT_DIR: &'static str = "./src/typography/generated/";
+const FONT_OUTPUT_DIR: &'static str = "./src/niceview/typography/generated/";
 
 mod build_xbm;
 
@@ -26,7 +26,7 @@ fn main() {
 }
 
 fn load_font<'a>(file_name: &'a str, output_name: &'a str) {
-    let font = FontConverter::new(format!("{RAW_FONT_DIR}/{file_name}.bdf"), &output_name)
+    let font = FontConverter::with_file(format!("{RAW_FONT_DIR}/{file_name}.bdf"), &output_name)
         .glyphs(Mapping::Iso8859_1)
         .missing_glyph_substitute(' ')
         .convert_eg_bdf()

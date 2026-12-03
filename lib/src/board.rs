@@ -81,9 +81,7 @@ pub struct Board {
     pub GPIO18: esp_hal::peripherals::GPIO18<'static>,
     pub GPIO19: esp_hal::peripherals::GPIO19<'static>,
     pub GPIO20: esp_hal::peripherals::GPIO20<'static>,
-    pub GPIO21: esp_hal::peripherals::GPIO21<'static>,
-    pub GPIO22: esp_hal::peripherals::GPIO22<'static>,
-    pub GPIO23: esp_hal::peripherals::GPIO23<'static>,
+    // GPIO 21-23 are used by the niceview.
     pub GPIO24: esp_hal::peripherals::GPIO24<'static>,
     pub GPIO25: esp_hal::peripherals::GPIO25<'static>,
     pub GPIO26: esp_hal::peripherals::GPIO26<'static>,

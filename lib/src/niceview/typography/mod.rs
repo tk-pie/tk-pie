@@ -4,7 +4,7 @@ use embedded_graphics::{
     prelude::{Dimensions, DrawTarget, Point, Size},
 };
 
-use crate::KeyboardDisplay;
+use crate::niceview::KeyboardDisplay;
 
 /// Generated files.
 #[doc(hidden)]
@@ -64,7 +64,7 @@ impl<'a, T: KeyboardDisplay + ?Sized> DrawTarget for TextDisplayer<'a, T> {
             if p.1.is_on() {
                 let Point { x, y } = p.0;
                 self.0
-                    .draw_pixel(x as usize, y as usize, crate::color::Color::Black);
+                    .draw_pixel(x as usize, y as usize, crate::niceview::color::Color::Black);
             }
         }
 

@@ -1,4 +1,4 @@
-use crate::image::ImageIterator;
+use crate::niceview::image::ImageIterator;
 #[allow(missing_docs)]
 mod battery_full;
 #[allow(missing_docs)]
