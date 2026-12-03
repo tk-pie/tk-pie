@@ -19,13 +19,18 @@ use embedded_hal_async::i2c::I2c;
 #[derive(Clone, Copy, Debug)]
 enum Command {
     InputPort0 = 0,
-    // InputPort1 = 1,
-    // OutputPort0 = 2,
-    // OutputPort1 = 3,
+    #[expect(dead_code)]
+    InputPort1 = 1,
+    #[expect(dead_code)]
+    OutputPort0 = 2,
+    #[expect(dead_code)]
+    OutputPort1 = 3,
     PolarityInversionPort0 = 4,
-    // PolarityInversionPort1 = 5,
+    #[expect(dead_code)]
+    PolarityInversionPort1 = 5,
     ConfigurationPort0 = 6,
-    // ConfigurationPort1 = 7,
+    #[expect(dead_code)]
+    ConfigurationPort1 = 7,
 }
 
 pub struct GpioExpander<I2C> {
