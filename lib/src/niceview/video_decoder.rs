@@ -35,7 +35,7 @@ impl<const WIDTH: usize, const HEIGHT: usize> VideoDecoder<WIDTH, HEIGHT> {
     /// Decode a frame and update the buffer
     pub fn get_frame(&mut self) {
         let mut size: usize = (self.source[self.offset + 1] as usize) << 8;
-        size += (self.source[self.offset] as usize);
+        size += self.source[self.offset] as usize;
         self.offset += 2;
         // Block is 4 bytes size plus compressed blob
         let bytes = &self.source[self.offset..(size + self.offset)];
