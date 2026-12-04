@@ -26,7 +26,8 @@ use crate::{
 // static EXECUTOR_HIGH: StaticCell<InterruptExecutor> = StaticCell::new();
 // static EXECUTOR_MED: StaticCell<InterruptExecutor> = StaticCell::new();
 
-const BAD_APPLE_COMPRESSED: &[u8; 1669901] = include_bytes!("../../ba.bin");
+const BAD_APPLE_COMPRESSED: &[u8; 1669901] =
+    include_bytes!("../../literally-anything/please/bad_apple.bin");
 const FRAMES_PER_SECOND: u64 = 30;
 const FRAME_DURATION_MS: u64 = 1000 / FRAMES_PER_SECOND;
 
