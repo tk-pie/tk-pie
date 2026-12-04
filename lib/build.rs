@@ -20,6 +20,7 @@ fn main() {
     generate_for_xbm_file("battery_quarter", "battery_quarter");
     generate_for_xbm_file("bluetooth", "bluetooth_connected");
     generate_for_xbm_file("no_bluetooth", "bluetooth_disconnected");
+    generate_for_xbm_file("pie", "pie");
     generate_mod_file();
 
     println!("cargo:rerun-if-changed=build.rs")

@@ -180,7 +180,8 @@ async fn niceview_task(
 
         match half {
             Half::Left => {
-                display.draw_text("TK-Pie", 10, 24, TextVariant::LargeBold);
+                display.draw_text("Tk", 10, 30, TextVariant::LargeBold);
+                display.draw_icon(crate::niceview::Icon::Pie, 30, 4);
                 display.draw_text(half_label, 10, 52, TextVariant::Large);
                 if let Some(sw) = last_switch {
                     let mut buf = heapless::String::<16>::new();

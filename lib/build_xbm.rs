@@ -100,7 +100,7 @@ pub fn generate_for_xbm_file(input_file_name: &'static str, output_name: &'stati
 }
 
 pub fn generate_mod_file() {
-    let file_names = fs::read_dir(IMAGE_OUTPUT_DIR)
+    let mut file_names = fs::read_dir(IMAGE_OUTPUT_DIR)
         .expect("Failed to read image dir")
         .filter_map(|entry| {
             let entry = entry.expect("Failed to read file entry");
@@ -124,6 +124,7 @@ pub fn generate_mod_file() {
                 .map(|n| n.to_string())
         })
         .collect::<Vec<_>>();
+    file_names.sort();
 
     let mods = file_names
         .iter()
