@@ -24,7 +24,7 @@ async fn main(spawner: embassy_executor::Spawner) -> ! {
         };
 
         let keyboard = KeyboardConfig {
-            half: Half::Left,
+            half: Half::Right,
             pins: [
                 // row 1
                 // TODO: S1 (GPIOE)
