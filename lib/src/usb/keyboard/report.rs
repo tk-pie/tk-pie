@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
 use crate::{button::Modifier, keys::Key};
-use bytemuck::{cast_ref, Pod, Zeroable};
+use bytemuck::{Pod, Zeroable, cast_ref};
 use core::mem::size_of;
 
 /// KeyboardReport describes a report and its companion descriptor that can be

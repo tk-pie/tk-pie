@@ -1,17 +1,12 @@
 use core::mem::{self, transmute};
 
+use crate::niceview::{KeyboardDisplay, color::Color};
 use esp_hal::{
-    dma::{aligned::DmaAlignedMut, DmaRxBuf, DmaTxBuf},
+    Async,
+    dma::{DmaRxBuf, DmaTxBuf, aligned::DmaAlignedMut},
     gpio::Output,
     spi::master::SpiDma,
-    Async,
 };
-use crate::niceview::{color::Color, KeyboardDisplay};
-
-/// Display width in pixels.
-const WIDTH: usize = 160;
-/// Display height in pixels.
-const HEIGHT: usize = 68;
 
 // NiceView SPI command.
 #[derive(Clone, Copy)]
@@ -26,12 +21,12 @@ impl DisplayCommand {
 }
 
 /// Number of octet lines in the display.
-const LINE_LEN: usize = WIDTH / 8;
+const LINE_LEN: usize = NiceView::WIDTH / 8;
 
 #[repr(C, packed)]
 struct DrawCmd {
     pub command: DisplayCommand,
-    pub lines: [DrawCmdLine; HEIGHT],
+    pub lines: [DrawCmdLine; NiceView::HEIGHT],
     pub _trailing_zero: u8,
 }
 
@@ -76,7 +71,7 @@ impl KeyboardDisplay for NiceView {
     fn draw_pixel(&mut self, x: usize, y: usize, color: Color) {
         let line_octet = x >> 3;
 
-        if line_octet >= LINE_LEN || y >= HEIGHT {
+        if line_octet >= LINE_LEN || y >= Self::HEIGHT {
             return;
         }
 
