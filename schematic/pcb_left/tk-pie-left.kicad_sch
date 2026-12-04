@@ -3942,7 +3942,7 @@
 		)
 		(uuid "98205b58-7155-4691-a23c-b4eeb9e48f2f")
 	)
-	(text_box "GPIO Extender"
+	(text_box "GPIO Expander"
 		(exclude_from_sim no)
 		(at 209.55 118.11 0)
 		(size 69.85 44.45)
