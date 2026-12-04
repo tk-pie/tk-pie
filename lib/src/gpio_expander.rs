@@ -1,4 +1,4 @@
-//! GPIO Extender driver
+//! GPIO Expander driver
 //!
 //! Model number: PCA9555PW
 //!
@@ -17,19 +17,15 @@ use embedded_hal_async::i2c::I2c;
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug)]
+#[expect(dead_code)]
 enum Command {
     InputPort0 = 0,
-    #[expect(dead_code)]
     InputPort1 = 1,
-    #[expect(dead_code)]
     OutputPort0 = 2,
-    #[expect(dead_code)]
     OutputPort1 = 3,
     PolarityInversionPort0 = 4,
-    #[expect(dead_code)]
     PolarityInversionPort1 = 5,
     ConfigurationPort0 = 6,
-    #[expect(dead_code)]
     ConfigurationPort1 = 7,
 }
 
