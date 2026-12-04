@@ -63,6 +63,7 @@ esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]
 embassy-time = { workspace = true, features = ["std", "generic-queue-128"] }
 simple_logger.workspace = true
+embedded-hal-mock = { version = "0.11", features = ["embedded-hal-async"] }
 
 [features]
 default = ["n-key-rollover", "usb-hid", "wired-hemicom"]

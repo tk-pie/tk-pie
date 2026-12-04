@@ -28,6 +28,7 @@ pub mod atomics;
 pub mod button;
 pub mod button_layout;
 pub mod event;
+pub mod gpio_expander;
 pub mod hemicom;
 pub mod keypress_handler;
 pub mod keys;
