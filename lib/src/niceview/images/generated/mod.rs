@@ -13,22 +13,22 @@ mod bluetooth_connected;
 mod bluetooth_disconnected;
 #[allow(missing_docs)]
 pub enum Icon {
-    BluetoothConnected,
-    BatteryThreeQuarter,
-    BatteryQuarter,
     BatteryFull,
     BatteryHalf,
+    BatteryQuarter,
+    BatteryThreeQuarter,
+    BluetoothConnected,
     BluetoothDisconnected,
 }
 impl Icon {
     #[allow(missing_docs)]
     pub fn get_image<'a>(&self) -> ImageIterator<'a> {
         match &self {
-            Icon::BluetoothConnected => bluetooth_connected::IMAGE_DATA.to_iterator(),
-            Icon::BatteryThreeQuarter => battery_three_quarter::IMAGE_DATA.to_iterator(),
-            Icon::BatteryQuarter => battery_quarter::IMAGE_DATA.to_iterator(),
             Icon::BatteryFull => battery_full::IMAGE_DATA.to_iterator(),
             Icon::BatteryHalf => battery_half::IMAGE_DATA.to_iterator(),
+            Icon::BatteryQuarter => battery_quarter::IMAGE_DATA.to_iterator(),
+            Icon::BatteryThreeQuarter => battery_three_quarter::IMAGE_DATA.to_iterator(),
+            Icon::BluetoothConnected => bluetooth_connected::IMAGE_DATA.to_iterator(),
             Icon::BluetoothDisconnected => bluetooth_disconnected::IMAGE_DATA.to_iterator(),
         }
     }
