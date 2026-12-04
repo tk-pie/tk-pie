@@ -12,6 +12,8 @@ mod bluetooth_connected;
 #[allow(missing_docs)]
 mod bluetooth_disconnected;
 #[allow(missing_docs)]
+mod pie;
+#[allow(missing_docs)]
 pub enum Icon {
     BatteryFull,
     BatteryHalf,
@@ -19,6 +21,7 @@ pub enum Icon {
     BatteryThreeQuarter,
     BluetoothConnected,
     BluetoothDisconnected,
+    Pie,
 }
 impl Icon {
     #[allow(missing_docs)]
@@ -30,6 +33,7 @@ impl Icon {
             Icon::BatteryThreeQuarter => battery_three_quarter::IMAGE_DATA.to_iterator(),
             Icon::BluetoothConnected => bluetooth_connected::IMAGE_DATA.to_iterator(),
             Icon::BluetoothDisconnected => bluetooth_disconnected::IMAGE_DATA.to_iterator(),
+            Icon::Pie => pie::IMAGE_DATA.to_iterator(),
         }
     }
 }
