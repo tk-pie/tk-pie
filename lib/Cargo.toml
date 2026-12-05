@@ -66,6 +66,11 @@ esp-radio = { version = "1.0.0-beta.1", features = [
   "esp32c6",
   "unstable",
 ], optional = true }
+embassy-crypto-rustcrypto = { git = "https://github.com/embassy-rs/embassy.git", rev = "bd35bd7a7d19147c8bcae9c2eda99b25e597294c", features = [
+    "embassy-crypto-aes128-ecb",
+    "embassy-crypto-aes128-cmac",
+    "embassy-crypto-p256-ecdh",
+], optional = true }
 
 # Dev-dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]
@@ -80,4 +85,4 @@ std = []
 n-key-rollover=[]
 wired-hemicom=[]
 usb-hid=[]
-bluetooth = ["dep:trouble-host", "dep:esp-radio"]
+bluetooth = ["dep:trouble-host", "dep:esp-radio", "dep:embassy-crypto-rustcrypto"]
