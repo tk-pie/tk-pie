@@ -6,9 +6,8 @@ use crate::hemicom::uart;
 
 #[cfg(feature = "bluetooth")]
 use {
-  crate::bluetooth,
-  esp_radio::ble::controller::BleConnector,
-  trouble_host::prelude::ExternalController,
+    crate::bluetooth, esp_radio::ble::controller::BleConnector,
+    trouble_host::prelude::ExternalController,
 };
 
 use crate::{
@@ -92,7 +91,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     let board: MappedBoard = init(board);
     #[cfg(feature = "wired-hemicom")]
     let half = board.keyboard.half;
-    let Some([events1, events2]) = board.keyboard.create(spawners).await else {
+    let Some([events1, events2, events3]) = board.keyboard.create(spawners).await else {
         log::error!("failed to create keyboard");
         stall().await;
     };
@@ -101,7 +100,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     #[cfg(feature = "bluetooth")]
     {
         let bluetooth = p.BT;
-        spawners.low.spawn(ble_task(bluetooth).unwrap());
+        spawners.low.spawn(ble_task(bluetooth, events3).unwrap());
     }
 
     #[cfg(not(feature = "wired-hemicom"))]
@@ -120,10 +119,10 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
 
 #[cfg(feature = "bluetooth")]
 #[embassy_executor::task]
-async fn ble_task(bluetooth: esp_hal::peripherals::BT<'static>) {
+async fn ble_task(bluetooth: esp_hal::peripherals::BT<'static>, events: KbEvents) {
     let connector = BleConnector::new(bluetooth, Default::default()).unwrap();
     let controller: ExternalController<BleConnector<'_>, 20> = ExternalController::new(connector);
-    bluetooth::run(controller).await;
+    bluetooth::run(controller, events).await;
 }
 
 #[embassy_executor::task]

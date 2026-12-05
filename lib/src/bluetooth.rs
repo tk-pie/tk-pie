@@ -1,16 +1,19 @@
-// use const_array_concat::ConcatableArray;
 use embassy_futures::join::join;
 use embassy_futures::select::select;
-use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, channel::Channel};
-use embassy_time::Timer;
 use log::{error, info, warn};
+use trouble_host::prelude::service;
 use trouble_host::prelude::*;
 use usbd_hid::descriptor::{KeyboardUsage, MediaKey};
 
-use crate::hid_report::{
-    HID_DESCRIPTOR, KEYBOARD_REPORT_SIZE, KeyboardOutputReport, KeyboardReport,
-    MEDIA_KEYBOARD_REPORT_SIZE, MOUSE_REPORT_SIZE, MediaKeyboardReport, MouseReport,
+use crate::{
+    event::switch::{Event, EventKind},
+    hid_report::{
+        HID_DESCRIPTOR, KEYBOARD_REPORT_SIZE, KeyboardOutputReport, KeyboardReport,
+        MEDIA_KEYBOARD_REPORT_SIZE, MOUSE_REPORT_SIZE, MediaKeyboardReport, MouseReport,
+    },
+    keyboard::KbEvents,
 };
+use trouble_host::prelude::descriptors::REPORT_REFERENCE;
 
 /// Max number of connections
 const CONNECTIONS_MAX: usize = 1;
@@ -21,23 +24,25 @@ const L2CAP_CHANNELS_MAX: usize = 4; // Signal + att
 // GATT Server definition
 #[gatt_server]
 struct Server {
-    battery_service: BatteryService,
     hid_service: HidService,
 }
 
+pub const HID_REPORT_TYPE_INPUT: u8 = 0x01;
+pub const HID_REPORT_TYPE_OUTPUT: u8 = 0x02;
+
 #[gatt_service(uuid = service::HUMAN_INTERFACE_DEVICE)]
 pub(crate) struct HidService {
-    #[characteristic(uuid = "2a4a", read, value = [0x01, 0x01, 0x00, 0x03], permissions(encrypted))]
+    #[characteristic(uuid = characteristic::HID_INFORMATION, read, value = [0x01, 0x01, 0x00, 0x03], permissions(encrypted))]
     pub(crate) hid_info: [u8; 4],
 
-    #[characteristic(uuid = "2a4b", read, value = HID_DESCRIPTOR, permissions(encrypted))]
+    #[characteristic(uuid = characteristic::REPORT_MAP, read, value = HID_DESCRIPTOR, permissions(encrypted))]
     pub(crate) report_map: [u8; HID_DESCRIPTOR.len()],
 
-    #[characteristic(uuid = "2a4c", write_without_response, permissions(encrypted))]
+    #[characteristic(uuid = characteristic::HID_CONTROL_POINT, write_without_response, permissions(encrypted))]
     pub(crate) hid_control_point: u8,
 
     #[characteristic(
-        uuid = "2a4e",
+        uuid = characteristic::PROTOCOL_MODE,
         read,
         write_without_response,
         value = 1,
@@ -45,21 +50,21 @@ pub(crate) struct HidService {
     )]
     pub(crate) protocol_mode: u8,
 
-    #[descriptor(uuid = "2908", read = encrypted, value = [1u8, 1u8])]
-    #[characteristic(uuid = "2a4d", read, notify, permissions(encrypted))]
+    #[descriptor(uuid = REPORT_REFERENCE, read = encrypted, value = [1u8, HID_REPORT_TYPE_INPUT])]
+    #[characteristic(uuid = characteristic::REPORT, read, notify, permissions(encrypted))]
     pub(crate) input_keyboard: [u8; KEYBOARD_REPORT_SIZE],
 
-    #[descriptor(uuid = "2908", read = encrypted, value = [2u8, 1u8])]
-    #[characteristic(uuid = "2a4d", read, notify, permissions(encrypted))]
+    #[descriptor(uuid = REPORT_REFERENCE, read = encrypted, value = [2u8, HID_REPORT_TYPE_INPUT])]
+    #[characteristic(uuid = characteristic::REPORT, read, notify, permissions(encrypted))]
     pub(crate) input_mouse: [u8; MOUSE_REPORT_SIZE],
 
-    #[descriptor(uuid = "2908", read = encrypted, value = [3u8, 1u8])]
-    #[characteristic(uuid = "2a4d", read, notify, permissions(encrypted))]
+    #[descriptor(uuid = REPORT_REFERENCE, read = encrypted, value = [3u8, HID_REPORT_TYPE_INPUT])]
+    #[characteristic(uuid = characteristic::REPORT, read, notify, permissions(encrypted))]
     pub(crate) input_media_keyboard: [u8; MEDIA_KEYBOARD_REPORT_SIZE],
 
-    #[descriptor(uuid = "2908", read = encrypted, value = [1u8, 2u8])]
+    #[descriptor(uuid = REPORT_REFERENCE, read = encrypted, value = [1u8, HID_REPORT_TYPE_OUTPUT])]
     #[characteristic(
-        uuid = "2a4d",
+        uuid = characteristic::REPORT,
         read,
         write,
         write_without_response,
@@ -68,20 +73,8 @@ pub(crate) struct HidService {
     pub(crate) output_keyboard: [u8; 1],
 }
 
-/// Battery service
-#[gatt_service(uuid = service::BATTERY)]
-struct BatteryService {
-    /// Battery Level
-    #[descriptor(uuid = descriptors::VALID_RANGE, read, value = [0, 100])]
-    #[descriptor(uuid = descriptors::MEASUREMENT_DESCRIPTION, name = "hello", read, value = "Battery Level", type = &'static str)]
-    #[characteristic(uuid = characteristic::BATTERY_LEVEL, read, notify, value = 10, permissions(authenticated))]
-    level: u8,
-    #[characteristic(uuid = "408813df-5dd4-1f87-ec11-cdb001100000", write, read, notify)]
-    status: bool,
-}
-
 /// Run the BLE stack.
-pub async fn run<C>(controller: C)
+pub async fn run<C>(controller: C, mut events: KbEvents)
 where
     C: Controller,
 {
@@ -114,11 +107,10 @@ where
                     conn.raw().set_bondable(true).unwrap();
                     // set up tasks when the connection is established to a central, so they don't run when no one is connected.
                     let a = gatt_events_task(&server, &conn);
-                    let b = custom_task(&server, &conn, &stack);
-                    let c = hid_report(&server, &conn);
+                    let b = hid_report(&server, &conn, &mut events);
                     // run until any task ends (usually because the connection has been closed),
                     // then return to advertising state.
-                    select(a, select(b, c)).await;
+                    select(a, b).await;
                     info!("Connection dropped");
                 }
                 Err(e) => {
@@ -260,48 +252,25 @@ async fn advertise<'values, 'server, C: Controller>(
     Ok(conn)
 }
 
-/// Example task to use the BLE notifier interface.
-/// This task will notify the connected central of a counter value every 2 seconds.
-/// It will also read the RSSI value every 2 seconds.
-/// and will stop when the connection is closed by the central or an error occurs.
-async fn custom_task<C: Controller, P: PacketPool>(
+async fn hid_report<P: PacketPool>(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, P>,
-    stack: &Stack<'_, C, P>,
+    events: &mut KbEvents,
 ) {
-    let mut tick: u8 = 0;
-    let level = server.battery_service.level;
     loop {
-        tick = tick.wrapping_add(1);
-        // info!("[custom_task] notifying connection of tick {}", tick);
-        if level.notify(conn, &tick, true).await.is_err() {
-            info!("[custom_task] error notifying connection");
-            break;
+        let event = events.recv().await;
+        let pressed = match event.kind {
+            EventKind::Press { .. } => true,
+            EventKind::Release { .. } => false,
         };
-        // read RSSI (Received Signal Strength Indicator) of the connection.
-        if let Ok(rssi) = conn.raw().rssi(stack).await {
-            // info!("[custom_task] RSSI: {:?}", rssi);
-        } else {
-            info!("[custom_task] error getting RSSI");
-            break;
-        };
-        Timer::after_secs(2).await;
-    }
-}
-
-pub static KEY_EVENTS: Channel<CriticalSectionRawMutex, bool, 32> = Channel::new();
-
-async fn hid_report<P: PacketPool>(server: &Server<'_>, conn: &GattConnection<'_, '_, P>) {
-    loop {
-        let pressed = KEY_EVENTS.receive().await;
         info!(
             "[hid] reading {}",
             if pressed { "pressed" } else { "released" }
         );
 
-        let path = 2;
+        let path = 1;
         let res = match path {
-            1 => report_kb(server, conn, pressed).await,
+            1 => report_kb(server, conn, event).await,
             2 => report_mouse(server, conn, pressed).await,
             3 => report_media_kb(server, conn, pressed).await,
             _ => Ok(()),
@@ -316,13 +285,12 @@ async fn hid_report<P: PacketPool>(server: &Server<'_>, conn: &GattConnection<'_
 async fn report_kb<P: PacketPool>(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, P>,
-    pressed: bool,
+    event: Event,
 ) -> Result<(), ()> {
     let input = &server.hid_service.input_keyboard;
     let mut report = KeyboardReport::default();
-    if pressed {
+    if let EventKind::Press { button } = event.kind {
         report.set(KeyboardUsage::KeyboardBb, true);
-        report.set(KeyboardUsage::KeyboardLeftShift, true);
     }
 
     if input.notify(conn, &report.serialize(), true).await.is_err() {
