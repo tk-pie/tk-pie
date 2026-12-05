@@ -56,7 +56,7 @@ Required tools:
 
 To flash:
 - plug in the probe,
-- `cargo run -p tk-pie-rp2040 --target thumbv6m-none-eabi --bin left` (or `--bin right`)
+- `cargo r -r -p tk-pie-rp2040 --target thumbv6m-none-eabi --bin left` (or `--bin right`)
 
 ### Running tests
 The keyboad library comes with some unit tests:
