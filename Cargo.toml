@@ -56,3 +56,11 @@ static_cell = "1.0.0"
 tokio = "1.53.2"
 usb-device = "0.3.2"
 usbd-hid = "0.10.2"
+
+# Make the firmware images as small as possible
+[profile.release]
+opt-level = "s"
+strip = true
+lto = true
+codegen-units = 1
+trim-paths = "all"
