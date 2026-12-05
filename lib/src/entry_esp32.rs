@@ -3,6 +3,14 @@ use esp_hal::timer::timg::TimerGroup;
 
 #[cfg(feature = "wired-hemicom")]
 use crate::hemicom::uart;
+
+#[cfg(feature = "bluetooth")]
+use {
+  crate::bluetooth,
+  esp_radio::ble::controller::BleConnector,
+  trouble_host::prelude::ExternalController,
+};
+
 use crate::{
     board::{Board, MappedBoard},
     keyboard::KbEvents,
@@ -90,6 +98,12 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     };
     spawners.low.spawn(test_log_keystrokes(events1).unwrap());
 
+    #[cfg(feature = "bluetooth")]
+    {
+        let bluetooth = p.BT;
+        spawners.low.spawn(ble_task(bluetooth).unwrap());
+    }
+
     #[cfg(not(feature = "wired-hemicom"))]
     drop(events2);
     #[cfg(feature = "wired-hemicom")]
@@ -102,6 +116,14 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     log::trace!("log_level: trace");
 
     stall().await
+}
+
+#[cfg(feature = "bluetooth")]
+#[embassy_executor::task]
+async fn ble_task(bluetooth: esp_hal::peripherals::BT<'static>) {
+    let connector = BleConnector::new(bluetooth, Default::default()).unwrap();
+    let controller: ExternalController<BleConnector<'_>, 20> = ExternalController::new(connector);
+    bluetooth::run(controller).await;
 }
 
 #[embassy_executor::task]
