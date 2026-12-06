@@ -21,7 +21,7 @@ use esp_hal::{
 struct DisplayCommand(pub u8);
 impl DisplayCommand {
     pub const WRITE: Self = DisplayCommand(0x01); // 0x80 in LSB format
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     // TODO: what is this?
     pub const VCOM: Self = DisplayCommand(0x02); // 0x40 in LSB format
     pub const CLEAR: Self = DisplayCommand(0x04); // 0x20 in LSB format
@@ -69,9 +69,7 @@ impl KeyboardDisplay for NiceView {
 
     fn fill_white(&mut self) {
         for line in &mut self.draw_command.lines {
-            for octet in &mut line.pixel_octets {
-                *octet = 0xff;
-            }
+            line.pixel_octets.fill(0xff);
         }
     }
 
@@ -197,14 +195,13 @@ pub async fn niceview_task(
                 display.draw_icon(Icon::BatteryThreeQuarter, 160 - 17, 1);
             }
             Half::Right => {
-                for x in 0..NiceView::WIDTH {
-                    for y in 0..NiceView::HEIGHT {
+                for (x, row) in frames.buffer.iter().enumerate() {
+                    for (y, &pixel) in row.iter().enumerate() {
                         if x > 141 && y < 10 {
                             // Leave space for battery icon.
                             continue;
                         }
 
-                        let pixel = frames.buffer[x][y];
                         if pixel {
                             display.draw_pixel(x, y, Color::White);
                         } else {
@@ -212,6 +209,7 @@ pub async fn niceview_task(
                         }
                     }
                 }
+
                 // Image is 16x8, give it 2px margin.
                 display.draw_icon(Icon::BatteryHalf, 160 - 17, 1);
             }

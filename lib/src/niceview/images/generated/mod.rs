@@ -1,18 +1,10 @@
-#[allow(missing_docs)]
 mod battery_full;
-#[allow(missing_docs)]
 mod battery_half;
-#[allow(missing_docs)]
 mod battery_quarter;
-#[allow(missing_docs)]
 mod battery_three_quarter;
-#[allow(missing_docs)]
 mod bluetooth_connected;
-#[allow(missing_docs)]
 mod bluetooth_disconnected;
-#[allow(missing_docs)]
 mod pie;
-#[allow(missing_docs)]
 pub enum Icon {
     BatteryFull,
     BatteryHalf,

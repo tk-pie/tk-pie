@@ -1,9 +1,11 @@
 use embassy_executor::Spawner;
+use esp_hal::timer::timg::TimerGroup;
+
+#[cfg(feature = "niceview")]
 use esp_hal::{
     gpio::{Level, Output, OutputConfig},
     spi::{self, Mode, master::Spi},
     time::Rate,
-    timer::timg::TimerGroup,
 };
 
 #[cfg(feature = "niceview")]
@@ -116,8 +118,11 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         log::error!("failed to create keyboard");
         stall().await;
     };
+
     spawners.low.spawn(test_log_keystrokes(events1).unwrap());
 
+    #[cfg(not(feature = "niceview"))]
+    drop(events3);
     #[cfg(feature = "niceview")]
     spawners
         .low

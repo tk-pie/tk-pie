@@ -8,14 +8,13 @@ use crate::niceview::KeyboardDisplay;
 
 /// Generated files.
 #[doc(hidden)]
-#[allow(non_upper_case_globals)]
+#[expect(non_upper_case_globals)]
 pub mod generated;
 
 /// Icons.
 pub mod icons;
 
 /// A variation of text style.
-#[allow(missing_docs)]
 pub enum TextVariant {
     Regular,
     Large,

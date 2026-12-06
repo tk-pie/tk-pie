@@ -6,11 +6,11 @@ use quote::{ToTokens, quote};
 use rust_format::{Formatter, RustFmt};
 use xbm_converter::XbmConverter;
 
-const RAW_FONT_DIR: &'static str = "./resources/fonts/bdf";
-const FONT_OUTPUT_DIR: &'static str = "./src/niceview/typography/generated/";
-const RAW_IMAGE_DIR: &'static str = "./resources/bitmap";
-const IMAGE_OUTPUT_DIR: &'static str = "./src/niceview/images/generated/";
-const MOD_FILE_NAME: &'static str = "mod.rs";
+const RAW_FONT_DIR: &str = "./resources/fonts/bdf";
+const FONT_OUTPUT_DIR: &str = "./src/niceview/typography/generated/";
+const RAW_IMAGE_DIR: &str = "./resources/bitmap";
+const IMAGE_OUTPUT_DIR: &str = "./src/niceview/images/generated/";
+const MOD_FILE_NAME: &str = "mod.rs";
 
 /// Parse, compile and re-store fonts.
 fn main() {
@@ -31,7 +31,7 @@ fn main() {
 }
 
 fn load_font<'a>(file_name: &'a str, output_name: &'a str) {
-    let font = FontConverter::with_file(format!("{RAW_FONT_DIR}/{file_name}.bdf"), &output_name)
+    let font = FontConverter::with_file(format!("{RAW_FONT_DIR}/{file_name}.bdf"), output_name)
         .glyphs(Mapping::Iso8859_1)
         .missing_glyph_substitute(' ')
         .convert_eg_bdf()
@@ -84,7 +84,6 @@ fn generate_mod_file() {
         .map(|name| {
             let name = Ident::new(name, Span::call_site());
             quote! {
-                #[allow(missing_docs)]
                 mod #name;
             }
         })
@@ -128,7 +127,6 @@ fn generate_mod_file() {
         .collect::<TokenStream>();
 
     let enum_content = quote! {
-        #[allow(missing_docs)]
         pub enum Icon {
             #enum_variant_decls
         }
@@ -150,7 +148,7 @@ fn generate_mod_file() {
     };
 
     let prettyfied = RustFmt::new()
-        .format_str(&content.to_string())
+        .format_str(content.to_string())
         .expect("Failed to format mod output");
 
     let mut file = fs::File::create(format!("{IMAGE_OUTPUT_DIR}{MOD_FILE_NAME}"))

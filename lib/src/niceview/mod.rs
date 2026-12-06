@@ -25,7 +25,7 @@ use typography::font_for_variant;
 pub use crate::niceview::images::generated::Icon;
 
 /// A display used on the keyboard.
-#[allow(async_fn_in_trait)]
+#[expect(async_fn_in_trait)]
 pub trait KeyboardDisplay {
     /// Display width in pixels.
     const WIDTH: usize = DISP_WIDTH;
@@ -86,7 +86,7 @@ pub trait KeyboardDisplay {
 
     /// Draw an icon starting at the provided x and y positions.
     fn draw_icon(&mut self, icon: Icon, start_x: usize, start_y: usize) {
-        for (x, y, bits) in icon.get_image().into_iter() {
+        for (x, y, bits) in icon.get_image() {
             for i in 0..8 {
                 let x = start_x + x * 8 + i;
                 let y = start_y + y;

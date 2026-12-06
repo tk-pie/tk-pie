@@ -1,19 +1,18 @@
-use miniz_oxide::inflate::decompress_to_vec_with_limit;
+//! A video decoder for our in-house video compression.
+//! The compression format takes advantage of the b&w
+//! output to use one bit per pixel when decompressed.
+//!
+//! TODO: use block compression to save on repeated frames.
+//!
+//! The video file is a stream of packets.
+//! Each packet starts with two bytes representing
+//! the compressed sized of the DEFLATE'ed blob that follows.
+//! Once INFLATE'ed, each byte is a packed array of booleans
+//!
+//! WIDTH = Width of the display in pixels.
+//! HEIGH = Height of the display in pixels.
 
-/// A video decoder for our in-house video compression.
-/// The compression format takes advantage of the b&w
-/// output to use one bit per pixel when decompressed.
-///
-/// TODO: use block compression to save on repeated frames.
-///
-/// The video file is a stream of packets.
-/// Each packet starts with two bytes representing
-/// the compressed sized of the DEFLATE'ed blob that follows.
-/// Once INFLATE'ed, each byte is a packed array of booleans
-///
-/// WIDTH = Width of the display in pixels.
-/// HEIGH = Height of the display in pixels.
-///
+use miniz_oxide::inflate::decompress_to_vec_with_limit;
 
 pub struct VideoDecoder<const WIDTH: usize, const HEIGHT: usize> {
     /// The current decoded buffer
@@ -43,13 +42,13 @@ impl<const WIDTH: usize, const HEIGHT: usize> VideoDecoder<WIDTH, HEIGHT> {
             decompress_to_vec_with_limit(bytes, WIDTH * HEIGHT).expect("Decompression error");
         let mut pixels = BitResevoir::new(frame.iter());
 
-        for x in 0..WIDTH {
-            for y in 0..HEIGHT {
-                self.buffer[x][y] = pixels.get().unwrap_or(false);
+        for col in &mut self.buffer {
+            for cell in col {
+                *cell = pixels.get().unwrap_or(false);
             }
         }
 
-        self.offset += size as usize;
+        self.offset += size;
         if self.offset >= self.source.len() - 200 {
             self.offset = 0;
         }
