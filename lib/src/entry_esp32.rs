@@ -17,7 +17,7 @@ use crate::{
     esp32_niceview::NiceView,
     event::{Half, switch::EventKind},
     keyboard::KbEvents,
-    niceview::{KeyboardDisplay, TextVariant, color::Color, video_decoder::VideoDecoder},
+    niceview::{Icon, KeyboardDisplay, TextVariant, color::Color, video_decoder::VideoDecoder},
     spawners::Spawners,
     util::stall,
 };
@@ -188,10 +188,17 @@ async fn niceview_task(
                     let _ = write!(buf, "Switch {sw}");
                     display.draw_text(buf.as_str(), 10, 66, TextVariant::Regular);
                 }
+                // Image is 16x8, give it 2px margin.
+                display.draw_icon(Icon::BatteryThreeQuarter, 160 - 18, 2);
             }
             Half::Right => {
                 for x in 0..NiceView::WIDTH {
                     for y in 0..NiceView::HEIGHT {
+                        if x > 140 && y < 12 {
+                            // Leave space for battery icon.
+                            continue;
+                        }
+
                         let pixel = frames.buffer[x][y];
                         if pixel {
                             display.draw_pixel(x, y, Color::White);
@@ -200,6 +207,8 @@ async fn niceview_task(
                         }
                     }
                 }
+                // Image is 16x8, give it 2px margin.
+                display.draw_icon(Icon::BatteryHalf, 160 - 18, 2);
             }
         }
 

@@ -1,4 +1,3 @@
-use crate::niceview::image::ImageIterator;
 #[allow(missing_docs)]
 mod battery_full;
 #[allow(missing_docs)]
@@ -25,15 +24,15 @@ pub enum Icon {
 }
 impl Icon {
     #[allow(missing_docs)]
-    pub fn get_image<'a>(&self) -> ImageIterator<'a> {
+    pub fn get_image<'a>(&self) -> xbm_image::Iter<'a> {
         match &self {
-            Icon::BatteryFull => battery_full::IMAGE_DATA.to_iterator(),
-            Icon::BatteryHalf => battery_half::IMAGE_DATA.to_iterator(),
-            Icon::BatteryQuarter => battery_quarter::IMAGE_DATA.to_iterator(),
-            Icon::BatteryThreeQuarter => battery_three_quarter::IMAGE_DATA.to_iterator(),
-            Icon::BluetoothConnected => bluetooth_connected::IMAGE_DATA.to_iterator(),
-            Icon::BluetoothDisconnected => bluetooth_disconnected::IMAGE_DATA.to_iterator(),
-            Icon::Pie => pie::IMAGE_DATA.to_iterator(),
+            Icon::BatteryFull => battery_full::IMAGE_DATA.iter(),
+            Icon::BatteryHalf => battery_half::IMAGE_DATA.iter(),
+            Icon::BatteryQuarter => battery_quarter::IMAGE_DATA.iter(),
+            Icon::BatteryThreeQuarter => battery_three_quarter::IMAGE_DATA.iter(),
+            Icon::BluetoothConnected => bluetooth_connected::IMAGE_DATA.iter(),
+            Icon::BluetoothDisconnected => bluetooth_disconnected::IMAGE_DATA.iter(),
+            Icon::Pie => pie::IMAGE_DATA.iter(),
         }
     }
 }
