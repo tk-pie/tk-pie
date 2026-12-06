@@ -180,21 +180,20 @@ async fn niceview_task(
 
         match half {
             Half::Left => {
-                display.draw_text("Tk", 10, 30, TextVariant::LargeBold);
-                display.draw_icon(crate::niceview::Icon::Pie, 30, 4);
+                display.draw_text("TK-Pie", 10, 24, TextVariant::LargeBold);
                 display.draw_text(half_label, 10, 52, TextVariant::Large);
                 if let Some(sw) = last_switch {
                     let mut buf = heapless::String::<16>::new();
                     let _ = write!(buf, "Switch {sw}");
                     display.draw_text(buf.as_str(), 10, 66, TextVariant::Regular);
                 }
-                // Image is 16x8, give it 2px margin.
-                display.draw_icon(Icon::BatteryThreeQuarter, 160 - 18, 2);
+                // Image is 16x8, give it 1px margin.
+                display.draw_icon(Icon::BatteryThreeQuarter, 160 - 17, 1);
             }
             Half::Right => {
                 for x in 0..NiceView::WIDTH {
                     for y in 0..NiceView::HEIGHT {
-                        if x > 140 && y < 12 {
+                        if x > 141 && y < 10 {
                             // Leave space for battery icon.
                             continue;
                         }
@@ -208,7 +207,7 @@ async fn niceview_task(
                     }
                 }
                 // Image is 16x8, give it 2px margin.
-                display.draw_icon(Icon::BatteryHalf, 160 - 18, 2);
+                display.draw_icon(Icon::BatteryHalf, 160 - 17, 1);
             }
         }
 
