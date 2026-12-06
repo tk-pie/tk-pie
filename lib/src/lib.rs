@@ -41,6 +41,10 @@ pub mod serial_proto;
 pub mod usb;
 pub mod util;
 
+#[cfg(all(feature = "bluetooth", target_os = "none", target_arch = "riscv32"))]
+pub mod bluetooth;
+pub mod hid_report;
+
 #[cfg(all(target_os = "none", target_arch = "arm"))]
 mod entry_rp2040;
 #[cfg(all(target_os = "none", target_arch = "arm"))]
