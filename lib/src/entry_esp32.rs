@@ -6,12 +6,12 @@ use esp_hal::timer::timg::TimerGroup;
 
 #[cfg(feature = "wired-hemicom")]
 use crate::hemicom::uart;
-#[cfg(feature = "bluetooth")]
-use crate::{event::button, util::CS};
 
 #[cfg(feature = "bluetooth")]
 use {
-    crate::bluetooth, embassy_crypto_rustcrypto as _, esp_radio::ble::controller::BleConnector,
+    crate::{bluetooth, event::button, util::CS},
+    embassy_crypto_rustcrypto as _,
+    esp_radio::ble::controller::BleConnector,
     trouble_host::prelude::ExternalController,
 };
 
