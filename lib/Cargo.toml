@@ -40,6 +40,7 @@ postcard = { workspace = true, features = ["alloc"] }
 # NiceView display rendering (enabled via the `niceview` feature).
 eg-bdf = { workspace = true, optional = true }
 embedded-graphics = { workspace = true, optional = true }
+xbm-image = { workspace = true, optional = true }
 # For video rendering.
 miniz_oxide = { workspace = true, optional = true }
 
@@ -75,12 +76,13 @@ eg-font-converter = { workspace = true }
 proc-macro2.workspace = true
 quote.workspace = true
 rust-format.workspace = true
+xbm-converter = { workspace = true, optional = true }
 
 [features]
-default = ["n-key-rollover", "usb-hid", "wired-hemicom"]
+default = ["n-key-rollover", "usb-hid", "wired-hemicom", "niceview"]
 
 std = []
 n-key-rollover=[]
 wired-hemicom=[]
 usb-hid=[]
-niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide"]
+niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide", "dep:xbm-image", "dep:xbm-converter"]

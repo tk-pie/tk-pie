@@ -1,4 +1,4 @@
-use crate::niceview::image::Image;
+use xbm_image::Image;
 pub const IMAGE_DATA: Image<32usize, 4usize, 32usize> = Image {
     rows: [
         [0x00, 0x00, 0x00, 0x00],

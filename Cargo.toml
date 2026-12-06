@@ -59,6 +59,8 @@ static_cell = "1.0.0"
 tokio = "1.53.2"
 usb-device = "0.3.2"
 usbd-hid = "0.9.0"
+xbm-image = "0.2.0"
+xbm-converter = "0.2.0"
 
 # NiceView rendering build-dependencies (font/icon code generation).
 eg-font-converter = { git = "https://github.com/embedded-graphics/bdf", rev = "6f7bb4debcd03807590455ceb2cf563c5933f5dd" }

@@ -15,7 +15,6 @@ pub mod color;
 pub mod video_decoder;
 
 /// Image handling.
-mod image;
 mod images;
 /// Text rendering.
 mod typography;
