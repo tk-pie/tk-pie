@@ -76,13 +76,13 @@ eg-font-converter = { workspace = true }
 proc-macro2.workspace = true
 quote.workspace = true
 rust-format.workspace = true
-xbm-converter = { workspace = true, optional = true }
+xbm-converter.workspace = true
 
 [features]
-default = ["n-key-rollover", "usb-hid", "wired-hemicom", "niceview"]
+default = ["n-key-rollover", "usb-hid", "wired-hemicom"]
 
 std = []
 n-key-rollover=[]
 wired-hemicom=[]
 usb-hid=[]
-niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide", "dep:xbm-image", "dep:xbm-converter"]
+niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide", "dep:xbm-image"]
