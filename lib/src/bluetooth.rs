@@ -1,17 +1,18 @@
 use embassy_futures::join::join;
 use embassy_futures::select::select;
+use embassy_sync::pubsub::{PubSubBehavior, subscriber::Sub};
 use log::{error, info, warn};
 use trouble_host::prelude::service;
 use trouble_host::prelude::*;
 use usbd_hid::descriptor::{KeyboardUsage, MediaKey};
 
 use crate::{
-    event::switch::{Event, EventKind},
+    button::Modifier,
+    event::button::Event,
     hid_report::{
         HID_DESCRIPTOR, KEYBOARD_REPORT_SIZE, KeyboardOutputReport, KeyboardReport,
         MEDIA_KEYBOARD_REPORT_SIZE, MOUSE_REPORT_SIZE, MediaKeyboardReport, MouseReport,
     },
-    keyboard::KbEvents,
 };
 use trouble_host::prelude::descriptors::REPORT_REFERENCE;
 
@@ -71,7 +72,7 @@ pub(crate) struct HidService {
 }
 
 /// Run the BLE stack.
-pub async fn run<C>(controller: C, mut events: KbEvents)
+pub async fn run<C>(controller: C, sub: &mut Sub<'_, impl PubSubBehavior<Event>, Event>)
 where
     C: Controller,
 {
@@ -104,7 +105,7 @@ where
                     conn.raw().set_bondable(true).unwrap();
                     // set up tasks when the connection is established to a central, so they don't run when no one is connected.
                     let a = gatt_events_task(&server, &conn);
-                    let b = hid_report(&server, &conn, &mut events);
+                    let b = hid_report(&server, &conn, sub);
                     // run until any task ends (usually because the connection has been closed),
                     // then return to advertising state.
                     select(a, b).await;
@@ -232,13 +233,17 @@ async fn advertise<'values, 'server, C: Controller>(
 async fn hid_report<P: PacketPool>(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, P>,
-    events: &mut KbEvents,
+    sub: &mut Sub<'_, impl PubSubBehavior<Event>, Event>,
 ) {
+    let mut kb_report = Default::default();
     loop {
-        let event = events.recv().await;
-        let pressed = match event.kind {
-            EventKind::Press { .. } => true,
-            EventKind::Release { .. } => false,
+        let event = sub.next_message_pure().await;
+        let pressed = match event {
+            Event::PressKey { .. } => true,
+            Event::PressMod { .. } => true,
+            Event::ReleaseKey { .. } => false,
+            Event::ReleaseMod { .. } => false,
+            _ => continue,
         };
         info!(
             "[hid] reading {}",
@@ -247,7 +252,7 @@ async fn hid_report<P: PacketPool>(
 
         let path = 1;
         let res = match path {
-            1 => report_kb(server, conn, event).await,
+            1 => report_kb(server, conn, &mut kb_report, event).await,
             2 => report_mouse(server, conn, pressed).await,
             3 => report_media_kb(server, conn, pressed).await,
             _ => Ok(()),
@@ -262,20 +267,42 @@ async fn hid_report<P: PacketPool>(
 async fn report_kb<P: PacketPool>(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, P>,
+    kb_report: &mut KeyboardReport,
     event: Event,
 ) -> Result<(), ()> {
     let input = &server.hid_service.input_keyboard;
-    let mut report = KeyboardReport::default();
-    if let EventKind::Press { button } = event.kind {
-        report.set(KeyboardUsage::KeyboardBb, true);
+
+    match event {
+        Event::PressKey(k) => kb_report.set((k as u8).into(), true),
+        Event::PressMod(m) => kb_report.set(modifier_to_keyboard_usage(m), true),
+        Event::ReleaseKey(k) => kb_report.set((k as u8).into(), false),
+        Event::ReleaseMod(m) => kb_report.set(modifier_to_keyboard_usage(m), false),
+        _ => (),
     }
 
-    if input.notify(conn, &report.serialize(), true).await.is_err() {
+    if input
+        .notify(conn, &kb_report.serialize(), true)
+        .await
+        .is_err()
+    {
         info!("[hid] error notifying connection");
         return Err(());
     }
 
     Ok(())
+}
+
+fn modifier_to_keyboard_usage(modifier: Modifier) -> KeyboardUsage {
+    match modifier {
+        Modifier::LCtrl => KeyboardUsage::KeyboardLeftControl,
+        Modifier::LShift => KeyboardUsage::KeyboardLeftShift,
+        Modifier::LAlt => KeyboardUsage::KeyboardLeftAlt,
+        Modifier::LMod => KeyboardUsage::KeyboardLeftGUI,
+        Modifier::RCtrl => KeyboardUsage::KeyboardRightControl,
+        Modifier::RShift => KeyboardUsage::KeyboardRightShift,
+        Modifier::RAlt => KeyboardUsage::KeyboardRightAlt,
+        Modifier::RMod => KeyboardUsage::KeyboardRightGUI,
+    }
 }
 
 async fn report_mouse<P: PacketPool>(
