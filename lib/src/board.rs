@@ -55,7 +55,7 @@ pub struct Itsybitsy {
 
 #[cfg(target_arch = "arm")]
 pub type Board = Itsybitsy;
-#[cfg(target_arch = "riscv32")]
+#[cfg(all(target_arch = "riscv32", feature = "esp32c6"))]
 #[expect(non_snake_case)]
 pub struct Board {
     pub UART0: esp_hal::peripherals::UART0<'static>,
@@ -91,6 +91,40 @@ pub struct Board {
     pub GPIO30: esp_hal::peripherals::GPIO30<'static>,
 }
 
+#[cfg(all(target_arch = "riscv32", feature = "esp32s31"))]
+#[expect(non_snake_case)]
+pub struct Board {
+    pub UART0: esp_hal::peripherals::UART0<'static>,
+
+    pub GPIO0: esp_hal::peripherals::GPIO0<'static>,
+    pub GPIO1: esp_hal::peripherals::GPIO1<'static>,
+    pub GPIO2: esp_hal::peripherals::GPIO2<'static>,
+    pub GPIO3: esp_hal::peripherals::GPIO3<'static>,
+    pub GPIO4: esp_hal::peripherals::GPIO4<'static>,
+    pub GPIO5: esp_hal::peripherals::GPIO5<'static>,
+    pub GPIO6: esp_hal::peripherals::GPIO6<'static>,
+    pub GPIO7: esp_hal::peripherals::GPIO7<'static>,
+    pub GPIO8: esp_hal::peripherals::GPIO8<'static>,
+    pub GPIO9: esp_hal::peripherals::GPIO9<'static>,
+    pub GPIO10: esp_hal::peripherals::GPIO10<'static>,
+    pub GPIO11: esp_hal::peripherals::GPIO11<'static>,
+    pub GPIO12: esp_hal::peripherals::GPIO12<'static>,
+    pub GPIO13: esp_hal::peripherals::GPIO13<'static>,
+    pub GPIO14: esp_hal::peripherals::GPIO14<'static>,
+    pub GPIO15: esp_hal::peripherals::GPIO15<'static>,
+    pub GPIO16: esp_hal::peripherals::GPIO16<'static>,
+    pub GPIO17: esp_hal::peripherals::GPIO17<'static>,
+    pub GPIO18: esp_hal::peripherals::GPIO18<'static>,
+    pub GPIO19: esp_hal::peripherals::GPIO19<'static>,
+    pub GPIO20: esp_hal::peripherals::GPIO20<'static>,
+    pub GPIO21: esp_hal::peripherals::GPIO21<'static>,
+    pub GPIO22: esp_hal::peripherals::GPIO22<'static>,
+    pub GPIO23: esp_hal::peripherals::GPIO23<'static>,
+    pub GPIO24: esp_hal::peripherals::GPIO24<'static>,
+    pub GPIO25: esp_hal::peripherals::GPIO25<'static>,
+    pub GPIO26: esp_hal::peripherals::GPIO26<'static>,
+    pub GPIO27: esp_hal::peripherals::GPIO27<'static>,
+}
 /// A [Board] with the keyboard pins mapped.
 #[allow(dead_code, non_snake_case)]
 pub struct MappedBoard {

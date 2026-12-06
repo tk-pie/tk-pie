@@ -54,6 +54,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         low: spawner,
     };
 
+    #[cfg(all(target_arch = "riscv32", feature = "esp32c6"))]
     let board = Board {
         UART0: p.UART0,
         GPIO0: p.GPIO0,
@@ -84,6 +85,39 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         GPIO28: p.GPIO28,
         GPIO29: p.GPIO29,
         GPIO30: p.GPIO30,
+    };
+
+    #[cfg(all(target_arch = "riscv32", feature = "esp32s31"))]
+    let board = Board {
+        UART0: p.UART0,
+        GPIO0: p.GPIO0,
+        GPIO1: p.GPIO1,
+        GPIO2: p.GPIO2,
+        GPIO3: p.GPIO3,
+        GPIO4: p.GPIO4,
+        GPIO5: p.GPIO5,
+        GPIO6: p.GPIO6,
+        GPIO7: p.GPIO7,
+        GPIO8: p.GPIO8,
+        GPIO9: p.GPIO9,
+        GPIO10: p.GPIO10,
+        GPIO11: p.GPIO11,
+        GPIO12: p.GPIO12,
+        GPIO13: p.GPIO13,
+        GPIO14: p.GPIO14,
+        GPIO15: p.GPIO15,
+        GPIO16: p.GPIO16,
+        GPIO17: p.GPIO17,
+        GPIO18: p.GPIO18,
+        GPIO19: p.GPIO19,
+        GPIO20: p.GPIO20,
+        GPIO21: p.GPIO21,
+        GPIO22: p.GPIO22,
+        GPIO23: p.GPIO23,
+        GPIO24: p.GPIO24,
+        GPIO25: p.GPIO25,
+        GPIO26: p.GPIO26,
+        GPIO27: p.GPIO27,
     };
 
     let board: MappedBoard = init(board);
