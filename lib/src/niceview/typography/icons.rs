@@ -1,5 +1,5 @@
 /// Icons.
-#[allow(missing_docs)]
+#[allow(missing_docs, unused)]
 pub enum Icon {
     BatteryFull,
     BatteryThreeQuarters,
@@ -10,6 +10,7 @@ pub enum Icon {
     BluetoothDisconnected,
 }
 
+#[allow(unused)]
 pub fn get_pixels_for_icon(icon: &Icon) -> &'static [(usize, usize)] {
     match icon {
         Icon::BatteryFull => &[
