@@ -1,6 +1,13 @@
 use core::mem::{self, transmute};
 
-use crate::niceview::{KeyboardDisplay, color::Color};
+use crate::{
+    event::{Half, switch::EventKind},
+    keyboard::KbEvents,
+    niceview::{Icon, KeyboardDisplay, TextVariant, color::Color, video_decoder::VideoDecoder},
+};
+use core::fmt::Write;
+use embassy_futures::select::{Either, select};
+use embassy_time::{Duration, Timer};
 use esp_hal::{
     Async,
     dma::{DmaRxBuf, DmaTxBuf, aligned::DmaAlignedMut},
@@ -143,5 +150,88 @@ impl DrawCmd {
         }
 
         this
+    }
+}
+
+const BAD_APPLE_COMPRESSED: &[u8; 1669901] =
+    include_bytes!("../../resources/videos/bad_apple_compressed.bin");
+const FRAMES_PER_SECOND: u64 = 30;
+const FRAME_DURATION_MS: u64 = 1000 / FRAMES_PER_SECOND;
+
+/// Draws things on the niceview screen(s).
+#[embassy_executor::task]
+pub async fn niceview_task(
+    mut display: crate::esp32_niceview::NiceView,
+    half: crate::event::Half,
+    mut events: KbEvents,
+) {
+    let half_label = match half {
+        Half::Left => "Left",
+        Half::Right => "Right",
+    };
+
+    let mut frames = {
+        let mut f: VideoDecoder<{ NiceView::WIDTH }, { NiceView::HEIGHT }> =
+            VideoDecoder::new(BAD_APPLE_COMPRESSED);
+        f.get_frame(); // Skip first frame?
+        f
+    };
+
+    display.clear_display().await;
+
+    let mut last_switch: Option<usize> = None;
+
+    loop {
+        display.fill_white();
+
+        match half {
+            Half::Left => {
+                display.draw_text("TK-Pie", 10, 24, TextVariant::LargeBold);
+                display.draw_text(half_label, 10, 52, TextVariant::Large);
+                if let Some(sw) = last_switch {
+                    let mut buf = heapless::String::<16>::new();
+                    let _ = write!(buf, "Switch {sw}");
+                    display.draw_text(buf.as_str(), 10, 66, TextVariant::Regular);
+                }
+                // Image is 16x8, give it 1px margin.
+                display.draw_icon(Icon::BatteryThreeQuarter, 160 - 17, 1);
+            }
+            Half::Right => {
+                for x in 0..NiceView::WIDTH {
+                    for y in 0..NiceView::HEIGHT {
+                        if x > 141 && y < 10 {
+                            // Leave space for battery icon.
+                            continue;
+                        }
+
+                        let pixel = frames.buffer[x][y];
+                        if pixel {
+                            display.draw_pixel(x, y, Color::White);
+                        } else {
+                            display.draw_pixel(x, y, Color::Black);
+                        }
+                    }
+                }
+                // Image is 16x8, give it 2px margin.
+                display.draw_icon(Icon::BatteryHalf, 160 - 17, 1);
+            }
+        }
+
+        display.flush().await;
+
+        match select(
+            Timer::after(Duration::from_millis(FRAME_DURATION_MS)),
+            events.recv(),
+        )
+        .await
+        {
+            Either::First(()) => {}
+            Either::Second(ev) => {
+                if let EventKind::Press { .. } = ev.kind {
+                    last_switch = Some(ev.source_button);
+                }
+            }
+        }
+        frames.get_frame();
     }
 }
