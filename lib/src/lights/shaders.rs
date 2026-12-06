@@ -1,7 +1,7 @@
 use core::f32::consts::PI;
 
 use embassy_time::{Duration, Instant};
-use glam::{vec2, vec3, Vec3};
+use glam::{Vec3, vec2, vec3};
 use libm::cosf;
 
 use crate::rgb::Rgb;

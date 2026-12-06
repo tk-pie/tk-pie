@@ -1,7 +1,7 @@
 use std::{future::pending, path::PathBuf, time::Duration};
 
 use egui::Context;
-use eyre::{bail, Context as EyreContext};
+use eyre::{Context as EyreContext, bail};
 use msgpck::{MsgPack, MsgUnpack, UnpackErr};
 use tk_pie::serial_proto::owned::{DeviceMsg, HostMsg};
 use tokio::{
@@ -10,7 +10,7 @@ use tokio::{
     process::Command,
     select,
     sync::mpsc::{self, Receiver, Sender},
-    time::{sleep, Instant},
+    time::{Instant, sleep},
 };
 
 const MAX_MESSAGE_SIZE: usize = 16 * 1024;
