@@ -2,3 +2,4 @@ target
 *.pc
 .vscode/
 /*.bin
+**/generated/
