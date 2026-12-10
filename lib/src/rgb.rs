@@ -1,4 +1,4 @@
-use bytemuck::{cast_slice, Pod, Zeroable};
+use bytemuck::{Pod, Zeroable, cast_slice};
 use core::{
     fmt::{self, Debug},
     ops::{Div, Mul},

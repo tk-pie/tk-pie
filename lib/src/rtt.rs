@@ -1,7 +1,7 @@
 use core::{cell::RefCell, fmt::Write};
 
 use critical_section::Mutex;
-use rtt_target::{rtt_init, ChannelMode::NoBlockSkip, UpChannel};
+use rtt_target::{ChannelMode::NoBlockSkip, UpChannel, rtt_init};
 
 use crate::logger::{LogOutput, TimestampedRecord};
 

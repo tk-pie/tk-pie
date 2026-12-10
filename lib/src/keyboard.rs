@@ -74,7 +74,7 @@ struct State {
 }
 
 /// Number of [KbEvents] returned by [KeyboardConfig::create].
-pub const KB_SUBSCRIBERS: usize = 2;
+pub const KB_SUBSCRIBERS: usize = 3;
 
 /// Max number of subscribers for [KB_EVENTS]. Equals [KB_SUBSCRIBERS] plus the two used by
 /// [layer_switch_task] and [lights::task].
