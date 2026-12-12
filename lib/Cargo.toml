@@ -7,6 +7,7 @@ edition = "2024"
 
 [dependencies]
 bytemuck = { workspace = true, features = ["derive"] }
+const-array-concat = "0.2.0"
 crc-any.workspace = true
 critical-section.workspace = true
 embassy-futures.workspace = true
@@ -25,6 +26,7 @@ rend = { workspace = true, features = ["bytemuck"], default-features = false }
 rtt-target.workspace = true
 serde = { workspace = true, default-features = false, features = ["derive", "alloc"] }
 static_cell.workspace = true
+usbd-hid.workspace = true
 
 # Dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dependencies]
@@ -65,6 +67,17 @@ esp-println = { workspace = true, features = ["esp32c6", "log-04"] }
 esp-alloc = { workspace = true, features = ["esp32c6"] }
 esp-backtrace = { workspace = true, features = ["esp32c6", "panic-handler", "println"] }
 esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
+trouble-host = { version = "0.8.0", features = ["gatt", "security"], optional = true }
+esp-radio = { version = "1.0.0-beta.1", features = [
+  "ble",
+  "esp32c6",
+  "unstable",
+], optional = true }
+embassy-crypto-rustcrypto = { git = "https://github.com/embassy-rs/embassy.git", rev = "bd35bd7a7d19147c8bcae9c2eda99b25e597294c", features = [
+    "embassy-crypto-aes128-ecb",
+    "embassy-crypto-aes128-cmac",
+    "embassy-crypto-p256-ecdh",
+], optional = true }
 
 # Dev-dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]
@@ -80,10 +93,11 @@ rust-format.workspace = true
 xbm-converter.workspace = true
 
 [features]
-default = ["n-key-rollover", "usb-hid", "wired-hemicom"]
+default = ["n-key-rollover", "usb-hid", "wired-hemicom", "bluetooth"]
 
 std = []
 n-key-rollover=[]
 wired-hemicom=[]
 usb-hid=[]
 niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide", "dep:xbm-image"]
+bluetooth = ["dep:trouble-host", "dep:esp-radio", "dep:embassy-crypto-rustcrypto"]

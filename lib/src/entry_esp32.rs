@@ -1,4 +1,7 @@
 use embassy_executor::Spawner;
+use embassy_sync::pubsub::WaitResult;
+#[cfg(feature = "bluetooth")]
+use embassy_sync::pubsub::{PubSubChannel, Publisher, Subscriber};
 use esp_hal::timer::timg::TimerGroup;
 
 #[cfg(feature = "niceview")]
@@ -13,6 +16,14 @@ use crate::esp32_niceview::{NiceView, niceview_task};
 #[cfg(feature = "wired-hemicom")]
 use crate::hemicom::uart;
 
+#[cfg(feature = "bluetooth")]
+use {
+    crate::{bluetooth, event::button, util::CS},
+    embassy_crypto_rustcrypto as _,
+    esp_radio::ble::controller::BleConnector,
+    trouble_host::prelude::ExternalController,
+};
+
 use crate::{
     board::{Board, MappedBoard},
     keyboard::KbEvents,
@@ -26,6 +37,8 @@ use crate::{
 
 pub type InitFn = fn(Board) -> MappedBoard;
 
+const BUTTON_SUBS_MAX: usize = 8;
+
 /// Keyboard firmware entrypoint for ESP32. Takes an [`InitFn`] which is responsible for defining
 /// the board layout, for example to configure the keyboard switch pins for the left/right
 /// keyboard halves.
@@ -34,7 +47,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     use esp_backtrace as _;
 
     // Initialize allocator
-    esp_alloc::heap_allocator!(size: 32 * 1024);
+    esp_alloc::heap_allocator!(size: 64 * 1024);
 
     // Embed crate info in firmware using esp_idf bootloader format
     esp_bootloader_esp_idf::esp_app_desc!();
@@ -118,8 +131,16 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         log::error!("failed to create keyboard");
         stall().await;
     };
+    spawners
+        .low
+        .spawn(test_log_keystrokes(BUTTON_EVENTS.subscriber().unwrap()).unwrap());
 
-    spawners.low.spawn(test_log_keystrokes(events1).unwrap());
+    static BUTTON_EVENTS: PubSubChannel<CS, button::Event, 32, BUTTON_SUBS_MAX, 1> =
+        PubSubChannel::new();
+    let button_pub = BUTTON_EVENTS.publisher().unwrap();
+    spawners
+        .low
+        .spawn(keypress_handler_task(events1, button_pub).unwrap());
 
     #[cfg(not(feature = "niceview"))]
     drop(events3);
@@ -127,6 +148,13 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     spawners
         .low
         .spawn(niceview_task(niceview, half, events3).unwrap());
+
+    #[cfg(feature = "bluetooth")]
+    {
+        let button_sub = BUTTON_EVENTS.subscriber().unwrap();
+        let bluetooth = p.BT;
+        spawners.low.spawn(ble_task(bluetooth, button_sub).unwrap());
+    }
 
     #[cfg(not(feature = "wired-hemicom"))]
     drop(events2);
@@ -142,10 +170,37 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     stall().await
 }
 
+use crate::keypress_handler::keypress_handler;
+
+#[cfg(feature = "bluetooth")]
 #[embassy_executor::task]
-async fn test_log_keystrokes(mut events: KbEvents) {
+async fn keypress_handler_task(
+    mut events: KbEvents,
+    mut publisher: Publisher<'static, CS, button::Event, 32, BUTTON_SUBS_MAX, 1>,
+) {
+    keypress_handler(&mut events.subscriber, &mut publisher).await;
+}
+
+#[cfg(feature = "bluetooth")]
+#[embassy_executor::task]
+async fn ble_task(
+    bluetooth: esp_hal::peripherals::BT<'static>,
+    mut sub: Subscriber<'static, CS, button::Event, 32, BUTTON_SUBS_MAX, 1>,
+) {
+    let connector = BleConnector::new(bluetooth, Default::default()).unwrap();
+    let controller: ExternalController<BleConnector<'_>, 20> = ExternalController::new(connector);
+    bluetooth::run(controller, &mut sub).await;
+}
+
+#[embassy_executor::task]
+async fn test_log_keystrokes(
+    mut sub: Subscriber<'static, CS, button::Event, 32, BUTTON_SUBS_MAX, 1>,
+) {
     loop {
-        let event = events.recv().await;
+        let event = match sub.next_message().await {
+            WaitResult::Lagged(_) => continue,
+            WaitResult::Message(m) => m,
+        };
         log::info!("[test] got event: {event:?}");
     }
 }

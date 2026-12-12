@@ -21,7 +21,7 @@ esp-hal = { workspace = true, features = ["esp32c6", "unstable"] }
 esp-rtos = { workspace = true, features = ["esp32c6", "log-04", "embassy", "esp-radio"] }
 log.workspace = true
 postcard = { workspace = true, features = ["alloc"] }
-tk-pie = { workspace = true, default-features = false, features= ["n-key-rollover", "niceview"] }
+tk-pie = { workspace = true, default-features = false, features= ["n-key-rollover", "niceview", "bluetooth"] }
 
 [build-dependencies]
 tk-pie.workspace = true
