@@ -58,7 +58,7 @@ simple_logger = "4"
 static_cell = "1.0.0"
 tokio = "1.53.2"
 usb-device = "0.3.2"
-usbd-hid = "0.9.0"
+usbd-hid = "0.10.2"
 xbm-image = "0.2.0"
 xbm-converter = "0.2.0"
 
@@ -67,3 +67,11 @@ eg-font-converter = { git = "https://github.com/embedded-graphics/bdf", rev = "6
 proc-macro2 = "1.0.95"
 quote = "1.0.40"
 rust-format = "0.3.4"
+
+# Make the firmware images as small as possible
+[profile.release]
+opt-level = "s"
+strip = true
+lto = true
+codegen-units = 1
+trim-paths = "all"
