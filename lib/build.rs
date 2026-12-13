@@ -1,4 +1,8 @@
-use std::{fs, io::Write, path::Path};
+use std::{
+    fs::{self, File},
+    io::Write,
+    path::Path,
+};
 
 use eg_font_converter::{FontConverter, Mapping};
 use proc_macro2::{Ident, Span, TokenStream};
@@ -12,22 +16,40 @@ const RAW_IMAGE_DIR: &str = "./resources/bitmap";
 const IMAGE_OUTPUT_DIR: &str = "./src/niceview/images/generated/";
 const MOD_FILE_NAME: &str = "mod.rs";
 
+/// (file_name, output_name)
+const FONTS: &[(&str, &str)] = &[
+    ("Tamzen10x20r", "tamzen_10x20r"),
+    ("Tamzen10x20b", "tamzen_10x20b"),
+    ("5x7", "small_5x7"),
+];
+
+/// (input, output)
+const XBMS: &[(&str, &str)] = &[
+    ("battery_full", "battery_full"),
+    ("battery_three_quarter", "battery_three_quarter"),
+    ("battery_half", "battery_half"),
+    ("battery_quarter", "battery_quarter"),
+    ("bluetooth", "bluetooth_connected"),
+    ("no_bluetooth", "bluetooth_disconnected"),
+    ("pie", "pie"),
+];
+
 /// Parse, compile and re-store fonts.
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
 
-    load_font("Tamzen10x20r", "tamzen_10x20r");
-    load_font("Tamzen10x20b", "tamzen_10x20b");
-    load_font("5x7", "small_5x7");
+    load_fonts();
 
-    load_xbm("battery_full", "battery_full");
-    load_xbm("battery_three_quarter", "battery_three_quarter");
-    load_xbm("battery_half", "battery_half");
-    load_xbm("battery_quarter", "battery_quarter");
-    load_xbm("bluetooth", "bluetooth_connected");
-    load_xbm("no_bluetooth", "bluetooth_disconnected");
-    load_xbm("pie", "pie");
-    generate_mod_file();
+    load_xbms();
+}
+
+fn load_fonts() {
+    let mut mod_file =
+        File::create(format!("{FONT_OUTPUT_DIR}/mod.rs")).expect("Open fonts mod.rs");
+    for (file_name, output_name) in FONTS {
+        load_font(file_name, output_name);
+        writeln!(&mut mod_file, "pub mod {output_name};").expect("Write to fonts mod.rs");
+    }
 }
 
 fn load_font<'a>(file_name: &'a str, output_name: &'a str) {
@@ -38,6 +60,13 @@ fn load_font<'a>(file_name: &'a str, output_name: &'a str) {
         .expect("Failed to convert large font");
 
     font.save(FONT_OUTPUT_DIR).expect("Failed to save font");
+}
+
+fn load_xbms() {
+    for (input, output) in XBMS {
+        load_xbm(input, output);
+    }
+    generate_images_mod_file();
 }
 
 fn load_xbm(input: &str, output: &str) {
@@ -52,7 +81,7 @@ fn load_xbm(input: &str, output: &str) {
 // Generates a `mod.rs` file in the `IMAGE_OUTPUT_DIR`,
 // adding all the other .rs files in that dir to the repo (via mod statements)
 // and creates an enum, `Icon`, with an arm for each image among those Rust files.
-fn generate_mod_file() {
+fn generate_images_mod_file() {
     let mut file_names = fs::read_dir(IMAGE_OUTPUT_DIR)
         .expect("Failed to read image dir")
         .filter_map(|entry| {
