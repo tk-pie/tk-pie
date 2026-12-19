@@ -83,7 +83,7 @@ pub fn scan_for_serial() -> eyre::Result<Option<PathBuf>> {
             return Ok(Some(devpath));
         }
 
-        let is_esp32_keyboard = [
+        let is_riscv_keyboard = [
             properties.model == "USB_JTAG_serial_debug_unit",
             properties.vendor == "Espressif",
             properties.vendor_id == "303a",
@@ -93,8 +93,8 @@ pub fn scan_for_serial() -> eyre::Result<Option<PathBuf>> {
         .into_iter()
         .all(|b| b);
 
-        if is_esp32_keyboard {
-            log::debug!("Devpath {devpath:?} matched esp32 keyboard properties");
+        if is_riscv_keyboard {
+            log::debug!("Devpath {devpath:?} matched riscv keyboard properties");
             return Ok(Some(devpath));
         }
     }
