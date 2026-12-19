@@ -68,7 +68,7 @@ pub fn scan_for_serial() -> eyre::Result<Option<PathBuf>> {
 
         log::debug!("{devpath:?}: {properties:#?}");
 
-        let is_serial_device = [
+        let is_arm_keyboard = [
             properties.model == "Tangentbord1",
             properties.vendor == "Tux",
             properties.vendor_id == "b00b",
@@ -78,7 +78,23 @@ pub fn scan_for_serial() -> eyre::Result<Option<PathBuf>> {
         .into_iter()
         .all(|b| b);
 
-        if is_serial_device {
+        if is_arm_keyboard {
+            log::debug!("Devpath {devpath:?} matched arm keyboard properties");
+            return Ok(Some(devpath));
+        }
+
+        let is_esp32_keyboard = [
+            properties.model == "USB_JTAG_serial_debug_unit",
+            properties.vendor == "Espressif",
+            properties.vendor_id == "303a",
+            properties.usb_type == "generic",
+            properties.usb_driver == "cdc_acm",
+        ]
+        .into_iter()
+        .all(|b| b);
+
+        if is_esp32_keyboard {
+            log::debug!("Devpath {devpath:?} matched esp32 keyboard properties");
             return Ok(Some(devpath));
         }
     }
