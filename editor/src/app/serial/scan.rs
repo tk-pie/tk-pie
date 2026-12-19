@@ -83,6 +83,7 @@ pub fn scan_for_serial() -> eyre::Result<Option<PathBuf>> {
             return Ok(Some(devpath));
         }
 
+        // TODO: These are for very specific riscv devices, other riscv devices may need other values.
         let is_riscv_keyboard = [
             properties.model == "USB_JTAG_serial_debug_unit",
             properties.vendor == "Espressif",
