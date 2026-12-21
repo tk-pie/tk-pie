@@ -112,6 +112,7 @@ async fn read_serial(dev: PathBuf, tx: Sender<DeviceMsg>, ctx: Context) -> eyre:
                 // on any other error, the message is corrupt. clear the buffer.
                 Err(e) => {
                     log::warn!("corrupt message: {e:?}");
+                    log::debug!("READER CONTENT: {reader:?}");
                     buf.clear();
                     break;
                 }
