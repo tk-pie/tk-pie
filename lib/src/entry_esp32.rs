@@ -69,6 +69,8 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         low: spawner,
     };
 
+    crate::usb::serial::setup(spawners.low, p.USB_DEVICE);
+
     let board = Board {
         UART0: p.UART0,
         GPIO0: p.GPIO0,
