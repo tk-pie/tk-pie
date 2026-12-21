@@ -127,6 +127,7 @@ async fn read_serial(dev: PathBuf, tx: Sender<DeviceMsg>, ctx: Context) -> eyre:
                 buf.truncate(buf.len() - bytes_read);
             }
 
+            log::debug!("> Got msg {record:?}");
             if tx.send(record).await.is_err() {
                 log::info!("channel closed, closing serial thingy");
                 return Ok(());

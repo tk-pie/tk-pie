@@ -84,6 +84,7 @@ fn sidepanel_serial(ui: &mut Ui, serial: &mut SerialState) {
             ui.label("Scanning...");
         }
 
+        ui.label("Logs");
         ScrollArea::both().show(ui, |ui| {
             for log in &*serial_logs {
                 ui.group(|ui| {
