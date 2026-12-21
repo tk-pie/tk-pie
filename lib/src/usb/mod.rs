@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::util::CS;
 
 #[cfg(target_arch = "arm")]
-mod arm;
+pub mod arm;
 #[cfg(target_arch = "arm")]
 pub use arm::serial;
 

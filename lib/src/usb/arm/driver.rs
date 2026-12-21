@@ -4,12 +4,14 @@ use embassy_sync::pubsub::PubSubBehavior;
 use embassy_usb::{Builder, Config, Handler, UsbDevice};
 use static_cell::StaticCell;
 
-use crate::{hemicom, interrupts::Irqs, keyboard::KbEvents};
-
-use super::{
-    MAX_PACKET_SIZE, USB_EVENTS, UsbEvent, keyboard,
-    serial::{self, UsbSerial},
+use crate::{
+    hemicom,
+    interrupts::Irqs,
+    keyboard::KbEvents,
+    usb::{MAX_PACKET_SIZE, USB_EVENTS, UsbEvent, arm::keyboard},
 };
+
+use super::serial::{self, UsbSerial};
 
 struct State {
     // TODO: do we need this?

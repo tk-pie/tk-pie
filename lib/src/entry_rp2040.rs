@@ -77,7 +77,7 @@ async fn main_task(
     //let mut neopixel = Ws2812::new(board.PIO0, Irqs, board.DMA_CH0, board.neopixel);
     //let neopixels_d5 = Ws2812::new(board.PIO1, Irqs, board.DMA_CH1, board.d5);
 
-    let Some([events1, events2]) = board.keyboard.create(spawners).await else {
+    let Some([events1, events2, _]) = board.keyboard.create(spawners).await else {
         log::error!("failed to create keyboard");
         return;
     };
@@ -85,7 +85,7 @@ async fn main_task(
     uart::start(board.tx, board.rx, board.UART0, half, spawners, events2).await;
 
     // TODO: delaying the logger until here is not ideal
-    let usb_logger = usb::driver::setup_logger_and_keyboard(board.USB, events1).await;
+    let usb_logger = usb::arm::driver::setup_logger_and_keyboard(board.USB, events1).await;
 
     LogMultiplexer::new(&[rtt_logger, usb_logger]).init();
 

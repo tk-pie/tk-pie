@@ -1,11 +1,13 @@
 use crate::{
     logger::{LogOutput, TimestampedRecord},
-    serial_proto::borrowed::{DeviceMsg, LogRecord},
-    serial_proto::owned::HostMsg,
+    serial_proto::{
+        borrowed::{DeviceMsg, LogRecord},
+        owned::HostMsg,
+    },
+    usb::MAX_PACKET_SIZE,
     util::{CS, DisplayPack},
 };
 
-use super::MAX_PACKET_SIZE;
 use core::future::pending;
 use embassy_executor::Spawner;
 use embassy_rp::{peripherals::USB, usb::Driver};

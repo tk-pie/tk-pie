@@ -24,11 +24,12 @@ use crate::{
     event::button,
     keyboard::KbEvents,
     keypress_handler::keypress_handler,
-    usb::keyboard::report::{EMPTY_KEYBOARD_REPORT, KeyboardReport},
+    usb::{
+        MAX_PACKET_SIZE,
+        arm::keyboard::report::{EMPTY_KEYBOARD_REPORT, KeyboardReport},
+    },
     util::CS,
 };
-
-use super::MAX_PACKET_SIZE;
 
 struct Handler;
 
