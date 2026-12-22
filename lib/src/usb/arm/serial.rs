@@ -109,8 +109,8 @@ pub fn serial_send(message: &DeviceMsg<'_>) {
     struct UsbWriter;
     impl msgpck::Write for UsbWriter {
         fn write_all(&mut self, bytes: &[u8]) -> Result<(), PackErr> {
-            OUT.try_write(bytes).map_err(|_| PackErr::BufferOverflow)?;
-            Ok(())
+            OUT.try_write_all(bytes)
+                .map_err(|_| PackErr::BufferOverflow)
         }
     }
 
