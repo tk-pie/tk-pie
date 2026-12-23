@@ -31,6 +31,16 @@ impl<T> Mat<T> {
         Some(&mut self.rows[y][x])
     }
 
+    /// The rows of the matrix, top to bottom.
+    pub fn rows(&self) -> &[Vec<T>] {
+        &self.rows
+    }
+
+    /// Build a matrix from its rows.
+    pub fn from_rows(rows: Vec<Vec<T>>) -> Self {
+        Self { rows }
+    }
+
     /// Get the height of the matrix
     pub fn height(&self) -> usize {
         self.rows.len()

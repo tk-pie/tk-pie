@@ -16,17 +16,36 @@ use tokio::{
 const MAX_MESSAGE_SIZE: usize = 16 * 1024;
 const MESSAGE_TIMEOUT: Duration = Duration::from_millis(30);
 
-pub fn connect_to_serial(dev: PathBuf, ctx: Context) -> Receiver<DeviceMsg> {
-    let (tx, rx) = mpsc::channel(12);
-    tokio::spawn(async {
-        if let Err(e) = read_serial(dev, tx, ctx).await {
-            log::error!("serial read task exited with error: {e:#?}");
-        }
-    });
-    rx
+/// Events from the serial port task.
+pub enum PortEvent {
+    /// The port is open and ready to use.
+    Opened,
+    Message(DeviceMsg),
+    /// The port stopped working. No events follow.
+    Failed(String),
 }
 
-async fn read_serial(dev: PathBuf, tx: Sender<DeviceMsg>, ctx: Context) -> eyre::Result<()> {
+/// Open the keyboard serial port. Returns the receiver for port events, and a sender for
+/// requests to the keyboard.
+pub fn connect_to_serial(dev: PathBuf, ctx: Context) -> (Receiver<PortEvent>, Sender<HostMsg>) {
+    let (tx, rx) = mpsc::channel(12);
+    let (command_tx, command_rx) = mpsc::channel(12);
+    let failed_tx = tx.clone();
+    tokio::spawn(async move {
+        if let Err(e) = read_serial(dev, tx, command_rx, ctx).await {
+            log::error!("serial read task exited with error: {e:#?}");
+            let _ = failed_tx.send(PortEvent::Failed(format!("{e:#}"))).await;
+        }
+    });
+    (rx, command_tx)
+}
+
+async fn read_serial(
+    dev: PathBuf,
+    tx: Sender<PortEvent>,
+    mut commands: Receiver<HostMsg>,
+    ctx: Context,
+) -> eyre::Result<()> {
     log::debug!("configuring keyboard serial device");
     let out = Command::new("stty")
         .arg("-F")
@@ -44,14 +63,25 @@ async fn read_serial(dev: PathBuf, tx: Sender<DeviceMsg>, ctx: Context) -> eyre:
     let mut file = File::options()
         .create(false)
         .read(true)
-        .append(true)
-        .open(dev)
+        .open(&dev)
         .await?;
+
+    // Writes use their own handle. A tokio file seeks before a write that follows a read, and
+    // seeking fails on a serial port.
+    let mut writer = File::options()
+        .create(false)
+        .write(true)
+        .open(&dev)
+        .await?;
+
+    if tx.send(PortEvent::Opened).await.is_err() {
+        return Ok(());
+    }
 
     log::debug!("requesting keyboard layers");
     for p in HostMsg::GetLayers.pack() {
         log::debug!("packing {:x?}", p);
-        file.write_all(p.as_bytes()).await?;
+        writer.write_all(p.as_bytes()).await?;
     }
 
     let mut buf = Vec::with_capacity(MAX_MESSAGE_SIZE);
@@ -72,6 +102,13 @@ async fn read_serial(dev: PathBuf, tx: Sender<DeviceMsg>, ctx: Context) -> eyre:
         let mut tmp = [0u8; 1024];
         let n = select! {
             n = file.read(&mut tmp) => n?,
+
+            Some(command) = commands.recv() => {
+                for p in command.pack() {
+                    writer.write_all(p.as_bytes()).await?;
+                }
+                continue;
+            }
 
             // need to continuously poll read if nothing is happening
             _ = sleep(Duration::from_millis(20)) => continue,
@@ -128,7 +165,7 @@ async fn read_serial(dev: PathBuf, tx: Sender<DeviceMsg>, ctx: Context) -> eyre:
             }
 
             log::debug!("> Got msg {record:?}");
-            if tx.send(record).await.is_err() {
+            if tx.send(PortEvent::Message(record)).await.is_err() {
                 log::info!("channel closed, closing serial thingy");
                 return Ok(());
             }

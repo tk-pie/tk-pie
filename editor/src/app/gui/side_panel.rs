@@ -1,5 +1,10 @@
-use egui::{Color32, ScrollArea, Slider, TextEdit, Ui};
-use tk_pie::{button_layout::ButtonLayout, layer::Layer};
+use egui::{
+    Button, Color32, RichText, ScrollArea, Sense, Slider, Stroke, StrokeKind, TextEdit, Ui, Vec2,
+};
+use tk_pie::{
+    button_layout::ButtonLayout,
+    layer::{Layer, Layers},
+};
 use tokio::{sync::oneshot, task::spawn_blocking};
 
 use crate::app::{
@@ -7,7 +12,7 @@ use crate::app::{
     layouts::{Layout, Layouts},
     mat::Mat,
     ron_utils::RonEdit,
-    serial::{SerialState, connect_to_serial, scan_for_serial},
+    serial::{ConnectionState, RESPONSE_TIMEOUT, SerialState, UploadState, scan_for_serial},
 };
 
 use super::GuiSettings;
@@ -28,7 +33,7 @@ pub fn side_panel(
             ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Side Panel");
 
-                sidepanel_serial(ui, serial);
+                sidepanel_serial(ui, serial, layouts);
 
                 ui.label("u1");
                 ui.add(Slider::new(u1, 20.0..=150.0));
@@ -44,31 +49,28 @@ pub fn side_panel(
         });
 }
 
-fn sidepanel_serial(ui: &mut Ui, serial: &mut SerialState) {
-    let SerialState {
-        scan_task: scan_serial_task,
-        dev: serial_devs,
-        reader: serial_reader,
-        logs: serial_logs,
-        active_layer: _,
-    } = serial;
+fn sidepanel_serial(ui: &mut Ui, serial: &mut SerialState, layouts: &mut Layouts) {
+    let (color, label) = match serial.connection {
+        ConnectionState::Disconnected => (Color32::GRAY, "Not connected"),
+        ConnectionState::Connecting => (Color32::YELLOW, "Connecting…"),
+        ConnectionState::Connected => (Color32::GREEN, "Connected"),
+        ConnectionState::Unresponsive => (Color32::GRAY, "Not responding"),
+    };
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), Sense::hover());
+        ui.painter()
+            .rect_stroke(rect, 0.0, Stroke::new(1.5, color), StrokeKind::Inside);
+        ui.label(label);
+    });
+
+    if serial.connection == ConnectionState::Connecting
+        || matches!(serial.upload, UploadState::Pending(..))
+    {
+        ui.ctx().request_repaint_after(RESPONSE_TIMEOUT);
+    }
 
     ui.collapsing("Serial", |ui| {
-        match serial_devs {
-            Ok(Some(dev)) => {
-                if serial_reader.is_none() && ui.button(format!("Connect to {dev:?}")).clicked() {
-                    *serial_reader = Some(connect_to_serial(dev.clone(), ui.ctx().clone()));
-                };
-            }
-            Ok(None) => {
-                ui.label("No devices found.");
-            }
-            Err(e) => {
-                ui.code_editor(e);
-            }
-        }
-
-        if ui.button("scan for serial device").clicked() && scan_serial_task.is_none() {
+        if ui.button("scan for serial device").clicked() && serial.scan_task.is_none() {
             let (tx, rx) = oneshot::channel();
             let ctx = ui.ctx().clone();
             spawn_blocking(move || {
@@ -77,16 +79,73 @@ fn sidepanel_serial(ui: &mut Ui, serial: &mut SerialState) {
                 ctx.request_repaint();
             });
 
-            *scan_serial_task = Some(rx);
+            serial.scan_task = Some(rx);
         }
 
-        if scan_serial_task.is_some() {
+        if serial.scan_task.is_some() {
             ui.label("Scanning...");
+        }
+
+        let devs = serial.dev.clone();
+        match devs {
+            Ok(Some(dev)) => {
+                if serial.reader.is_none() && ui.button(format!("Connect to {dev:?}")).clicked() {
+                    serial.connect(dev, ui.ctx().clone());
+                };
+            }
+            Ok(None) => {
+                ui.label("No devices found.");
+            }
+            Err(mut e) => {
+                ui.code_editor(&mut e);
+            }
+        }
+
+        let connected = serial.connection == ConnectionState::Connected;
+        let editor_layers = layouts.active.to_layers();
+        let differs = serial
+            .device_layers
+            .as_ref()
+            .is_some_and(|device| *device != editor_layers);
+
+        if connected && differs {
+            ui.label(RichText::new("Keyboard layers differ from the editor").color(Color32::RED));
+        }
+
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(connected, Button::new("Upload layers"))
+                .clicked()
+            {
+                serial.upload(editor_layers);
+            }
+
+            if connected
+                && differs
+                && ui.button("Load from keyboard").clicked()
+                && let Some(device) = serial.device_layers.clone()
+            {
+                load_layers(&mut layouts.active, device);
+            }
+        });
+
+        match &serial.upload {
+            UploadState::Idle => {}
+            UploadState::Pending(..) => {
+                ui.label("Uploading...");
+            }
+            UploadState::Applied => {
+                ui.label("Layers applied");
+            }
+        }
+
+        if let Some(error) = &serial.error {
+            ui.label(RichText::new(error).color(Color32::RED));
         }
 
         ui.label("Logs");
         ScrollArea::both().show(ui, |ui| {
-            for log in &*serial_logs {
+            for log in &serial.logs {
                 ui.group(|ui| {
                     ui.horizontal(|ui| {
                         ui.label(&log.level);
@@ -96,6 +155,14 @@ fn sidepanel_serial(ui: &mut Ui, serial: &mut SerialState) {
             }
         })
     });
+}
+
+fn load_layers(layout: &mut Layout, layers: Layers) {
+    let rows: Vec<Vec<RonEdit<Layer>>> = layers
+        .into_iter()
+        .map(|row| row.into_iter().map(RonEdit::new).collect())
+        .collect();
+    layout.layers = Mat::from_rows(rows);
 }
 
 fn layouts_input(layout: &mut Layouts, ui: &mut Ui) {
