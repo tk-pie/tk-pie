@@ -40,8 +40,6 @@ embassy-time = { workspace = true, features = ["std"] }
 
 # Dependencies for any embedded target.
 [target.'cfg(target_os = "none")'.dependencies]
-embassy-usb = { workspace = true, default-features = false }
-embedded-alloc = { workspace = true, features = ["llff"] }
 embedded-io-async.workspace = true
 postcard = { workspace = true, features = ["alloc"] }
 
@@ -53,6 +51,7 @@ embassy-executor = { workspace = true, features = ["platform-cortex-m", "nightly
 embassy-rp = { workspace = true, features = ["rp2040", "time-driver", "critical-section-impl"] }
 embassy-usb = { workspace = true, features = ["usbd-hid"] }
 embassy-usb-driver.workspace = true
+embedded-alloc = { workspace = true, features = ["llff"] }
 fixed.workspace = true
 usb-device.workspace = true
 usbd-hid.workspace = true
