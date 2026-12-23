@@ -1,7 +1,10 @@
 use std::mem;
 
 use serde::{Deserialize, Serialize};
-use tk_pie::{button_layout::ButtonLayout, layer::Layer};
+use tk_pie::{
+    button_layout::ButtonLayout,
+    layer::{Layer, Layers},
+};
 
 use crate::app::{mat::Mat, ron_utils::RonEdit};
 
@@ -41,6 +44,14 @@ impl Layout {
             button_layout: self.button_layout.clone(),
             layers: self.layers.clone(),
         }
+    }
+
+    pub fn to_layers(&self) -> Layers {
+        self.layers
+            .rows()
+            .iter()
+            .map(|row| row.iter().map(|layer| layer.t.clone()).collect())
+            .collect()
     }
 }
 

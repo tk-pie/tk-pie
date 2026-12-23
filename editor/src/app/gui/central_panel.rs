@@ -15,13 +15,7 @@ pub fn central_panel(
     edit_mode: &mut EditModeWrapper,
     serial: &mut SerialState,
 ) {
-    let SerialState {
-        scan_task: _,
-        dev: _,
-        reader: _,
-        logs: _,
-        active_layer,
-    } = serial;
+    let SerialState { active_layer, .. } = serial;
 
     let Layout {
         name,
