@@ -175,6 +175,7 @@ fn generate_images_mod_file() {
         .collect::<TokenStream>();
 
     let enum_content = quote! {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum Icon {
             #enum_variant_decls
         }
