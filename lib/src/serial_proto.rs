@@ -41,6 +41,8 @@ pub mod owned {
     #[derive(Debug, MsgPack, MsgUnpack)]
     pub enum HostMsg {
         GetLayers,
+        /// Replace the live layers. The device answers with [DeviceMsg::Layers].
+        SetLayers(Layers),
     }
 }
 

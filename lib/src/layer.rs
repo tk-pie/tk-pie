@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::button::Button;
 
-#[derive(Default, Debug, Serialize, Deserialize, Clone, MsgPack, MsgUnpack)]
+#[derive(Default, Debug, PartialEq, Serialize, Deserialize, Clone, MsgPack, MsgUnpack)]
 pub struct Layer {
     pub buttons: Vec<Button>,
 }
