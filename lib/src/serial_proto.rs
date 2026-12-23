@@ -41,6 +41,8 @@ pub mod owned {
     #[derive(Debug, MsgPack, MsgUnpack)]
     pub enum HostMsg {
         GetLayers,
+        /// Replace the live layers. The device answers with [DeviceMsg::Layers].
+        SetLayers(Layers),
     }
 }
 
@@ -67,5 +69,47 @@ pub mod borrowed {
         SwitchRelease(SwitchRelease),
         ChangeLayer(ChangeLayer),
         Layers(&'a Layers),
+    }
+}
+
+#[cfg(all(target_arch = "x86_64", test))]
+mod tests {
+    extern crate std;
+
+    use std::{println, vec, vec::Vec};
+
+    use msgpck::{MsgPack, MsgUnpack};
+
+    use super::owned::HostMsg;
+    use crate::{
+        button::{Button, LayerDir, LayerShift, Modifier},
+        keys::Key,
+        layer::Layer,
+    };
+
+    /// A full 2×3 layer set must fit in the firmware's host receive buffer (4096 bytes, see
+    /// `usb/riscv/serial.rs`), with room to spare.
+    #[test]
+    fn set_layers_fits_in_receive_buffer() {
+        let buttons = (0..18)
+            .map(|i| match i % 3 {
+                0 => Button::Key(Key::A),
+                1 => Button::ModTap(Key::B, Modifier::LAlt),
+                _ => Button::Layer(LayerShift::Peek, LayerDir::Right, 1),
+            })
+            .collect();
+        let layer = Layer { buttons };
+        let msg = HostMsg::SetLayers(vec![vec![layer; 3]; 2]);
+
+        let mut bytes = Vec::new();
+        msg.pack_with_writer(&mut bytes).unwrap();
+        println!("SetLayers encodes to {} bytes", bytes.len());
+        assert!(bytes.len() < 4096);
+
+        let mut reader = bytes.as_slice();
+        match HostMsg::unpack(&mut reader).unwrap() {
+            HostMsg::SetLayers(layers) => assert_eq!(layers.len(), 2),
+            other => panic!("decoded as {other:?}"),
+        }
     }
 }
