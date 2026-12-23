@@ -38,7 +38,7 @@ async fn serial_tx_task(mut tx: UsbSerialJtagTx<'static, Async>) {
 
 #[embassy_executor::task]
 async fn serial_rx_task(mut rx: UsbSerialJtagRx<'static, Async>) {
-    let mut buf = [0u8; 1024];
+    let mut buf = [0u8; 4096];
     let mut len = 0;
     loop {
         if len == buf.len() {
