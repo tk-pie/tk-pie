@@ -1,0 +1,51 @@
+name: "Rust CI"
+
+on:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "--deny warnings"
+
+jobs:
+  check_host:
+    name: cargo check (host)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - run: cargo check --workspace
+      - run: cargo clippy --workspace
+
+  check_firmware:
+    name: cargo check (firmware)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { target: riscv32imac-unknown-none-elf, crate: tk-pie }
+          - { target: riscv32imac-unknown-none-elf, crate: tk-pie-esp32 }
+          - { target: thumbv6m-none-eabi, crate: tk-pie }
+          - { target: thumbv6m-none-eabi, crate: tk-pie-rp2040  }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - run: cargo check --package ${{ matrix.crate }} --target ${{ matrix.target }}
+      - run: cargo clippy --package ${{ matrix.crate }} --target ${{ matrix.target }}
+
+  test:
+    name: cargo test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - run: cargo test --workspace --all-features
+
+  formatting:
+    name: cargo fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - name: Rustfmt Check
+        uses: actions-rust-lang/rustfmt@v1

@@ -2,7 +2,7 @@
 
 #![cfg_attr(target_os = "none", no_main)]
 #![cfg_attr(target_os = "none", no_std)]
-#![feature(impl_trait_in_assoc_type)]
+#![cfg_attr(target_os = "none", feature(impl_trait_in_assoc_type))]
 
 #[cfg(target_os = "none")]
 extern crate alloc;

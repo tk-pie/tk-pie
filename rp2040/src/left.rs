@@ -16,7 +16,7 @@ fn main() -> ! {
     };
 
     tk_pie::run(|board| {
-        let layers = include_bytes!("layers.pc");
+        let layers = include_bytes!("left.layers.pc");
         let Ok(layers): Result<Vec<Vec<Layer>>, _> = postcard::from_bytes(layers) else {
             log::error!("Failed to deserialize layer config");
             #[expect(clippy::empty_loop)]

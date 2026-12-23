@@ -9,6 +9,7 @@ use crate::niceview::KeyboardDisplay;
 /// Generated files.
 #[doc(hidden)]
 #[expect(non_upper_case_globals)]
+#[rustfmt::skip]
 pub mod generated;
 
 /// Icons.
