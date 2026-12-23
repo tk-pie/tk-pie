@@ -96,6 +96,7 @@ xbm-converter.workspace = true
 
 [features]
 default = ["n-key-rollover", "usb-hid", "wired-hemicom", "bluetooth"]
+esp-raw-logs = []
 
 std = []
 n-key-rollover=[]

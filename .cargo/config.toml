@@ -5,6 +5,7 @@
 
 [env]
 TK_PIE_LOG = "info" # Log filter for the editor log output, e.g. "info,esp_radio=warn"
+ESP_LOG = "info" # Log filter for raw logs, used with the esp-raw-logs feature
 
 [target.riscv32imac-unknown-none-elf]
 rustflags = [

@@ -67,6 +67,10 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     };
 
     crate::usb::serial::setup(spawners.low, p.USB_DEVICE);
+
+    #[cfg(feature = "esp-raw-logs")]
+    esp_println::logger::init_logger_from_env();
+    #[cfg(not(feature = "esp-raw-logs"))]
     crate::usb::logger::init();
 
     let board = Board {

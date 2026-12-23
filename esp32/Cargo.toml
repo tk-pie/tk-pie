@@ -12,6 +12,9 @@ path = "src/left.rs"
 name = "right"
 path = "src/right.rs"
 
+[features]
+raw-logs = ["tk-pie/esp-raw-logs"]
+
 [target.'cfg(all(target_os = "none", target_arch = "riscv32"))'.dependencies]
 embassy-executor = { workspace = true, features = ["nightly", "executor-thread", "embassy-time-driver"] }
 embassy-futures.workspace = true
