@@ -37,10 +37,27 @@ const XBMS: &[(&str, &str)] = &[
 /// Parse, compile and re-store fonts.
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=TK_PIE_LOG");
+
+    check_log_filter();
 
     load_fonts();
 
     load_xbms();
+}
+
+fn check_log_filter() {
+    let Ok(spec) = std::env::var("TK_PIE_LOG") else {
+        return;
+    };
+
+    if spec.contains('/') {
+        panic!("Error parsing `TK_PIE_LOG`: message filters ('/') are not supported");
+    }
+
+    if let Err(e) = env_filter::Builder::new().try_parse(&spec) {
+        panic!("Error parsing `TK_PIE_LOG`: {e}");
+    }
 }
 
 fn load_fonts() {

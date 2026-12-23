@@ -4,7 +4,7 @@
 # target = "riscv32imac-unknown-none-elf"
 
 [env]
-ESP_LOG = "info" # Set default esp-println log-level
+TK_PIE_LOG = "info" # Log filter for the editor log output, e.g. "info,esp_radio=warn"
 
 [target.riscv32imac-unknown-none-elf]
 rustflags = [

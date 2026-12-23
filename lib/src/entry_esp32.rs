@@ -52,9 +52,6 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     // Embed crate info in firmware using esp_idf bootloader format
     esp_bootloader_esp_idf::esp_app_desc!();
 
-    // Use esp_println as the `log` logger
-    esp_println::logger::init_logger_from_env(); // Check ESP_LOG
-
     let p = esp_hal::init(Default::default());
 
     let timg0 = TimerGroup::new(p.TIMG0);
@@ -70,6 +67,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     };
 
     crate::usb::serial::setup(spawners.low, p.USB_DEVICE);
+    crate::usb::logger::init();
 
     let board = Board {
         UART0: p.UART0,

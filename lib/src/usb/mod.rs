@@ -11,7 +11,7 @@ pub use arm::serial;
 #[cfg(target_arch = "riscv32")]
 mod riscv;
 #[cfg(target_arch = "riscv32")]
-pub use riscv::serial;
+pub use riscv::{logger, serial};
 
 pub const MAX_PACKET_SIZE: u8 = 64;
 

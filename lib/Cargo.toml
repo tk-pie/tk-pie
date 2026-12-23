@@ -60,6 +60,7 @@ usbd-hid.workspace = true
 
 # Dependencies for embedded RISC-V
 [target.'cfg(all(target_os = "none", target_arch = "riscv32"))'.dependencies]
+env_filter = { version = "2.1.0", default-features = false }
 embassy-executor = { workspace = true, features = ["nightly", "executor-thread", "embassy-time-driver"] }
 esp-hal = { workspace = true, features = ["esp32c6", "unstable"] }
 esp-rtos = { workspace = true, features = ["esp32c6", "log-04", "embassy", "esp-radio"] }
@@ -86,6 +87,7 @@ simple_logger.workspace = true
 embedded-hal-mock = { version = "0.11", features = ["embedded-hal-async"] }
 
 [build-dependencies]
+env_filter = { version = "2.1.0", default-features = false }
 eg-font-converter = { workspace = true }
 proc-macro2.workspace = true
 quote.workspace = true
