@@ -44,7 +44,7 @@ impl From<shared::uart::Parity> for uart::Parity {
     }
 }
 
-impl<'a> super::IUart for BufferedUart {
+impl super::IUart for BufferedUart {
     type Peripheral = Peri<'static, embassy_rp::peripherals::UART0>;
     type TxPin = Peri<'static, embassy_rp::peripherals::PIN_0>;
     type RxPin = Peri<'static, embassy_rp::peripherals::PIN_1>;
