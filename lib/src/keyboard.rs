@@ -126,7 +126,11 @@ impl KeyboardConfig {
         let layers = LAYERS.init_with(|| SwapCell::new(self.layers));
         let (layers_read, layers_write) = layers.split();
 
-        // TODO: Implement runtime-switching of layers
+        #[cfg(target_arch = "riscv32")]
+        spawners.low.spawn(
+            crate::config::config_task(layers_read.clone(), layers_write).unwrap(),
+        );
+        #[cfg(not(target_arch = "riscv32"))]
         let _ = layers_write;
 
         static STATE: StaticCell<State> = StaticCell::new();
