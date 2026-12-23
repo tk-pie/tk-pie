@@ -32,6 +32,8 @@ const XBMS: &[(&str, &str)] = &[
     ("bluetooth", "bluetooth_connected"),
     ("no_bluetooth", "bluetooth_disconnected"),
     ("pie", "pie"),
+    ("usb", "usb"),
+    ("no_usb", "no_usb"),
 ];
 
 /// Parse, compile and re-store fonts.
