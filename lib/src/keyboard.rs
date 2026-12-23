@@ -74,7 +74,11 @@ struct State {
 }
 
 /// Number of [KbEvents] returned by [KeyboardConfig::create].
-pub const KB_SUBSCRIBERS: usize = 3;
+// TODO: don't hard code number of keyboard subscribers like this.
+pub const KB_SUBSCRIBERS: usize = cfg_select! {
+    target_arch = "arm" => 2,
+    _ => 3,
+};
 
 /// Max number of subscribers for [KB_EVENTS]. Equals [KB_SUBSCRIBERS] plus the two used by
 /// [layer_switch_task] and [lights::task].
