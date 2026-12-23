@@ -9,16 +9,19 @@ env:
 
 jobs:
   check_host:
-    name: cargo check (host)
+    name: cargo check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions-rust-lang/setup-rust-toolchain@v2
-      - run: cargo check --workspace
-      - run: cargo clippy --workspace
+      - uses: taiki-e/install-action@cargo-hack
+      - run: cargo hack check  --each-feature --workspace
+      - run: cargo hack clippy --each-feature --workspace
+      - run: cargo check  --workspace # default features
+      - run: cargo clippy --workspace # default features
 
   check_firmware:
-    name: cargo check (firmware)
+    name: cargo check
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -30,8 +33,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions-rust-lang/setup-rust-toolchain@v2
-      - run: cargo check --package ${{ matrix.crate }} --target ${{ matrix.target }}
-      - run: cargo clippy --package ${{ matrix.crate }} --target ${{ matrix.target }}
+      - uses: taiki-e/install-action@cargo-hack
+      - run: echo "CARGO_BUILD_TARGET=${{ matrix.target }}" >> "$GITHUB_ENV"
+      - run: cargo hack check  --each-feature --exclude-features std --package ${{ matrix.crate }}
+      - run: cargo hack clippy --each-feature --exclude-features std --package ${{ matrix.crate }}
+      - run: cargo check  --package ${{ matrix.crate }} # default features
+      - run: cargo clippy --package ${{ matrix.crate }} # default features
 
   test:
     name: cargo test
