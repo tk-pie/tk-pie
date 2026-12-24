@@ -3,7 +3,10 @@ mod lights;
 use core::sync::atomic::Ordering;
 
 use alloc::vec::Vec;
-use embassy_sync::pubsub::{ImmediatePublisher, PubSubChannel, Subscriber};
+use embassy_sync::{
+    pubsub::{ImmediatePublisher, PubSubChannel, Subscriber},
+    watch::Watch,
+};
 use embassy_time::{Duration, Instant, Timer};
 use log::{debug, error, info, warn};
 use static_cell::StaticCell;
@@ -81,6 +84,9 @@ pub const KB_SUBSCRIBERS: usize = 3;
 const ACTUAL_KB_SUBSCRIBERS: usize = KB_SUBSCRIBERS + 2;
 
 const KB_EVENT_CAP: usize = 128;
+/// The layer the keyboard is on, as (x, y) in the layer matrix.
+pub static ACTIVE_LAYER: Watch<CS, (u16, u16), 2> = Watch::new();
+
 static KB_EVENTS: PubSubChannel<CS, Event, KB_EVENT_CAP, ACTUAL_KB_SUBSCRIBERS, 0> =
     PubSubChannel::new();
 pub struct KbEvents {
@@ -311,6 +317,10 @@ async fn switch_task_inner(switch_num: usize, mut pin: Input<'static>, state: &'
 
 #[embassy_executor::task]
 async fn layer_switch_task(mut events: KbEvents, state: &'static State) {
+    ACTIVE_LAYER
+        .sender()
+        .send(state.current_layer.load(Ordering::Relaxed));
+
     let col_count = state.layer_cols as u16;
     let row_count = state.layer_rows as u16;
     let Some(last_row) = row_count.checked_sub(1) else {
@@ -347,6 +357,7 @@ async fn layer_switch_task(mut events: KbEvents, state: &'static State) {
         };
 
         state.current_layer.store(nx, ny, Ordering::Relaxed);
+        ACTIVE_LAYER.sender().send((nx, ny));
         serial_send(&DeviceMsg::ChangeLayer(ChangeLayer { x: nx, y: ny }));
         debug!("switched to layer ({nx}, {ny})");
     }

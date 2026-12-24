@@ -14,6 +14,9 @@ pub mod color;
 /// Video decoder
 pub mod video_decoder;
 
+/// Virtual, widget-based screen layout.
+pub mod screen;
+
 /// Image handling.
 mod images;
 /// Text rendering.
