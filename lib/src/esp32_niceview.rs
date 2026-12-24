@@ -1,11 +1,15 @@
 use core::mem::{self, transmute};
 
 use crate::{
-    event::{Half, switch::EventKind},
+    event::switch::EventKind,
     keyboard::KbEvents,
-    niceview::{Icon, KeyboardDisplay, TextVariant, color::Color, video_decoder::VideoDecoder},
+    niceview::{
+        KeyboardDisplay,
+        color::Color,
+        screen::{Screen, ScreenState, WidgetRenderer},
+        video_decoder::VideoDecoder,
+    },
 };
-use core::fmt::Write;
 use embassy_futures::select::{Either, select};
 use embassy_time::{Duration, Timer};
 use esp_hal::{
@@ -163,11 +167,6 @@ pub async fn niceview_task(
     half: crate::event::Half,
     mut events: KbEvents,
 ) {
-    let half_label = match half {
-        Half::Left => "Left",
-        Half::Right => "Right",
-    };
-
     let mut frames = {
         let mut f: VideoDecoder<{ NiceView::WIDTH }, { NiceView::HEIGHT }> =
             VideoDecoder::new(BAD_APPLE_COMPRESSED);
@@ -177,44 +176,37 @@ pub async fn niceview_task(
 
     display.clear_display().await;
 
-    let mut last_switch: Option<usize> = None;
+    let mut screen = Screen::default_for(half);
+    let mut state = ScreenState::new(half);
 
+    let mut layer = crate::keyboard::ACTIVE_LAYER
+        .receiver()
+        .expect("ACTIVE_LAYER: out of receivers");
+    #[cfg(feature = "bluetooth")]
+    let mut bluetooth = crate::bluetooth::CONNECTED
+        .receiver()
+        .expect("CONNECTED: out of receivers");
     loop {
-        display.fill_white();
-
-        match half {
-            Half::Left => {
-                display.draw_text("TK-Pie", 10, 24, TextVariant::LargeBold);
-                display.draw_text(half_label, 10, 52, TextVariant::Large);
-                if let Some(sw) = last_switch {
-                    let mut buf = heapless::String::<16>::new();
-                    let _ = write!(buf, "Switch {sw}");
-                    display.draw_text(buf.as_str(), 10, 66, TextVariant::Regular);
-                }
-                // Image is 16x8, give it 1px margin.
-                display.draw_icon(Icon::BatteryThreeQuarter, 160 - 17, 1);
-            }
-            Half::Right => {
-                for (x, row) in frames.buffer.iter().enumerate() {
-                    for (y, &pixel) in row.iter().enumerate() {
-                        if x > 141 && y < 10 {
-                            // Leave space for battery icon.
-                            continue;
-                        }
-
-                        if pixel {
-                            display.draw_pixel(x, y, Color::White);
-                        } else {
-                            display.draw_pixel(x, y, Color::Black);
-                        }
-                    }
-                }
-
-                // Image is 16x8, give it 2px margin.
-                display.draw_icon(Icon::BatteryHalf, 160 - 17, 1);
-            }
+        if let Some(new_screen) = crate::niceview::screen::SCREEN_UPDATE.try_take() {
+            screen = new_screen;
+        }
+        if let Some(current) = layer.try_get() {
+            state.layer = Some(current);
+        }
+        #[cfg(feature = "bluetooth")]
+        if let Some(connected) = bluetooth.try_get() {
+            state.bluetooth = connected;
         }
 
+        display.fill_white();
+        let frame_state = ScreenState {
+            video: Some(&frames.buffer),
+            ..state
+        };
+        if let Err(error) = display.render_screen(&screen, &frame_state) {
+            log::error!("failed to render screen, reverting to default: {error:?}");
+            screen = Screen::default_for(half);
+        }
         display.flush().await;
 
         match select(
@@ -226,7 +218,7 @@ pub async fn niceview_task(
             Either::First(()) => {}
             Either::Second(ev) => {
                 if let EventKind::Press { .. } = ev.kind {
-                    last_switch = Some(ev.source_button);
+                    state.last_switch = Some(ev.source_button);
                 }
             }
         }

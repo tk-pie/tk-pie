@@ -14,6 +14,12 @@ embassy-futures.workspace = true
 embassy-sync.workspace = true
 embassy-time.workspace = true
 embedded-hal.workspace = true
+# NiceView display rendering (enabled via the `niceview` feature).
+eg-bdf = { workspace = true, optional = true }
+embedded-graphics = { workspace = true, optional = true }
+xbm-image = { workspace = true, optional = true }
+# For video rendering.
+miniz_oxide = { workspace = true, optional = true }
 embedded-hal-async.workspace = true
 futures = { workspace = true, default-features = false, features = ["async-await"] }
 glam = { workspace = true, default-features = false, features = ["libm"] }
@@ -38,13 +44,6 @@ embassy-usb = { workspace = true, default-features = false }
 embedded-alloc = { workspace = true, features = ["llff"] }
 embedded-io-async.workspace = true
 postcard = { workspace = true, features = ["alloc"] }
-
-# NiceView display rendering (enabled via the `niceview` feature).
-eg-bdf = { workspace = true, optional = true }
-embedded-graphics = { workspace = true, optional = true }
-xbm-image = { workspace = true, optional = true }
-# For video rendering.
-miniz_oxide = { workspace = true, optional = true }
 
 # Dependencies for embedded ARM
 [target.'cfg(all(target_os = "none", target_arch = "arm"))'.dependencies]

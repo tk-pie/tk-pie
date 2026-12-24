@@ -1,6 +1,9 @@
 use embassy_futures::join::join;
 use embassy_futures::select::select;
-use embassy_sync::pubsub::{PubSubBehavior, subscriber::Sub};
+use embassy_sync::{
+    pubsub::{PubSubBehavior, subscriber::Sub},
+    watch::Watch,
+};
 use log::{error, info, warn};
 use trouble_host::prelude::service;
 use trouble_host::prelude::*;
@@ -13,10 +16,14 @@ use crate::{
         HID_DESCRIPTOR, KEYBOARD_REPORT_SIZE, KeyboardOutputReport, KeyboardReport,
         MEDIA_KEYBOARD_REPORT_SIZE, MOUSE_REPORT_SIZE, MediaKeyboardReport, MouseReport,
     },
+    util::CS,
 };
 use trouble_host::prelude::descriptors::REPORT_REFERENCE;
 
 const CONNECTIONS_MAX: usize = 1;
+
+/// Whether we have an active bluetooth connection.
+pub static CONNECTED: Watch<CS, bool, 2> = Watch::new();
 
 const L2CAP_CHANNELS_MAX: usize = 4; // Signal + att
 
@@ -103,12 +110,14 @@ where
             match advertise("Tk🥧", &mut peripheral, &server).await {
                 Ok(conn) => {
                     conn.raw().set_bondable(true).unwrap();
+                    CONNECTED.sender().send(true);
                     // set up tasks when the connection is established to a central, so they don't run when no one is connected.
                     let a = gatt_events_task(&server, &conn);
                     let b = hid_report(&server, &conn, sub);
                     // run until any task ends (usually because the connection has been closed),
                     // then return to advertising state.
                     select(a, b).await;
+                    CONNECTED.sender().send(false);
                     info!("Connection dropped");
                 }
                 Err(e) => {
