@@ -8,6 +8,7 @@ use std::{
 use egui::Context;
 use tk_pie::{
     layer::Layers,
+    niceview::screen::Screen,
     serial_proto::owned::{ChangeLayer, DeviceMsg, HostMsg, LogRecord},
 };
 use tokio::sync::{
@@ -38,6 +39,15 @@ pub enum UploadState {
     Applied,
 }
 
+/// The keyboard's answer to a screen request.
+pub enum ScreenReply {
+    /// The screen the keyboard is showing.
+    Loaded(Screen),
+    /// The keyboard has the screen that was uploaded.
+    Applied,
+    TimedOut,
+}
+
 pub struct SerialState {
     pub scan_task: Option<oneshot::Receiver<Result<Option<PathBuf>, String>>>,
     pub dev: Result<Option<PathBuf>, String>,
@@ -48,6 +58,10 @@ pub struct SerialState {
     pub upload: UploadState,
     /// The layers last reported by the keyboard.
     pub device_layers: Option<Layers>,
+    /// When the last screen request was sent, while it is waiting for an answer.
+    pub screen_pending: Option<Instant>,
+    /// The answer to the last screen request, until the UI takes it.
+    pub screen_reply: Option<ScreenReply>,
     /// Why the last connection or upload failed.
     pub error: Option<String>,
     pub logs: VecDeque<LogRecord>,
@@ -65,6 +79,8 @@ impl Default for SerialState {
             connecting_since: None,
             upload: Default::default(),
             device_layers: None,
+            screen_pending: None,
+            screen_reply: None,
             error: None,
             logs: Default::default(),
             active_layer: None,
@@ -82,6 +98,28 @@ impl SerialState {
         self.upload = UploadState::Idle;
         self.device_layers = None;
         self.error = None;
+    }
+
+    /// Ask the keyboard for its current screen.
+    pub fn request_screen(&mut self) {
+        self.send_screen_request(HostMsg::GetScreen);
+    }
+
+    /// Send `screen` to the keyboard.
+    pub fn upload_screen(&mut self, screen: Screen) {
+        self.send_screen_request(HostMsg::SetScreen(screen));
+    }
+
+    fn send_screen_request(&mut self, request: HostMsg) {
+        let Some(writer) = &self.writer else {
+            return;
+        };
+
+        if writer.try_send(request).is_ok() {
+            self.screen_pending = Some(Instant::now());
+        } else {
+            log::warn!("could not queue screen request");
+        }
     }
 
     /// Send `layers` to the keyboard. Only possible while connected.
@@ -109,6 +147,8 @@ impl SerialState {
             connecting_since,
             upload,
             device_layers,
+            screen_pending,
+            screen_reply,
             error,
             logs: serial_logs,
             active_layer,
@@ -157,6 +197,14 @@ impl SerialState {
                 Ok(PortEvent::Message(DeviceMsg::ChangeLayer(ChangeLayer { x, y }))) => {
                     *active_layer = Some((x, y));
                 }
+                Ok(PortEvent::Message(DeviceMsg::Screen(screen))) => {
+                    *screen_pending = None;
+                    *screen_reply = Some(ScreenReply::Loaded(screen));
+                }
+                Ok(PortEvent::Message(DeviceMsg::ScreenApplied)) => {
+                    *screen_pending = None;
+                    *screen_reply = Some(ScreenReply::Applied);
+                }
                 Ok(PortEvent::Message(_)) => {}
                 Err(mpsc::error::TryRecvError::Empty) => break,
                 Err(mpsc::error::TryRecvError::Disconnected) => {
@@ -166,6 +214,7 @@ impl SerialState {
                     *connecting_since = None;
                     *device_layers = None;
                     *upload = UploadState::Idle;
+                    *screen_pending = None;
                     break;
                 }
             }
@@ -182,6 +231,13 @@ impl SerialState {
         {
             *upload = UploadState::Idle;
             *error = Some("The keyboard did not confirm the upload".into());
+        }
+
+        if let Some(since) = *screen_pending
+            && since.elapsed() > RESPONSE_TIMEOUT
+        {
+            *screen_pending = None;
+            *screen_reply = Some(ScreenReply::TimedOut);
         }
     }
 }
