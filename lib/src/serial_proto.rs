@@ -2,6 +2,8 @@ pub mod owned {
     use alloc::string::String;
     use msgpck::{MsgPack, MsgUnpack};
 
+    #[cfg(feature = "niceview")]
+    use crate::niceview::screen::Screen;
     use crate::layer::Layers;
 
     #[derive(Debug, MsgPack, MsgUnpack)]
@@ -36,6 +38,12 @@ pub mod owned {
         SwitchRelease(SwitchRelease),
         ChangeLayer(ChangeLayer),
         Layers(Layers),
+        /// The current screen, in answer to [HostMsg::GetScreen].
+        #[cfg(feature = "niceview")]
+        Screen(Screen),
+        /// Sent after a [HostMsg::SetScreen] has been handed to the display.
+        #[cfg(feature = "niceview")]
+        ScreenApplied,
     }
 
     #[derive(Debug, MsgPack, MsgUnpack)]
@@ -43,12 +51,20 @@ pub mod owned {
         GetLayers,
         /// Replace the live layers. The device answers with [DeviceMsg::Layers].
         SetLayers(Layers),
+        /// Ask for the current screen. The device answers with [DeviceMsg::Screen].
+        #[cfg(feature = "niceview")]
+        GetScreen,
+        /// Replace the screen. The device answers with [DeviceMsg::ScreenApplied].
+        #[cfg(feature = "niceview")]
+        SetScreen(Screen),
     }
 }
 
 pub mod borrowed {
     use msgpck::MsgPack;
 
+    #[cfg(feature = "niceview")]
+    use crate::niceview::screen::Screen;
     use super::owned::*;
     use crate::{layer::Layers, util::DisplayPack};
 
@@ -69,6 +85,10 @@ pub mod borrowed {
         SwitchRelease(SwitchRelease),
         ChangeLayer(ChangeLayer),
         Layers(&'a Layers),
+        #[cfg(feature = "niceview")]
+        Screen(&'a Screen),
+        #[cfg(feature = "niceview")]
+        ScreenApplied,
     }
 }
 
