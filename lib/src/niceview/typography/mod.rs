@@ -15,7 +15,7 @@ pub mod generated;
 pub mod icons;
 
 /// A variation of text style.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, msgpck::MsgPack, msgpck::MsgUnpack)]
 pub enum TextVariant {
     Regular,
     Large,

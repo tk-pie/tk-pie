@@ -3,6 +3,7 @@
 use core::fmt::{self, Write};
 
 use heapless::{String, Vec};
+use msgpck::{Marker, MsgPack, MsgUnpack, Piece, UnpackErr};
 
 use super::{MAX_TEXT_LEN, RenderError, ScreenState};
 use crate::event::Half;
@@ -26,12 +27,20 @@ impl Template {
 
         let mut parts = Vec::new();
         for part in parse(text) {
-            parts
-                .push(part?)
-                .map_err(|_| RenderError::TooManyParts)?;
+            parts.push(part?).map_err(|_| RenderError::TooManyParts)?;
         }
 
         Ok(Self(parts))
+    }
+
+    /// The template as text, with the tokens in their `{name}` form.
+    pub fn to_text(&self) -> String<MAX_TEXT_LEN> {
+        let mut text = String::new();
+        for part in &self.0 {
+            // Cannot fail: the parts together are never longer than the original text.
+            let _ = text.push_str(part.as_str());
+        }
+        text
     }
 
     /// Fills in the tokens. Returns [RenderError::MissingValue] while a token has no value yet.
@@ -71,10 +80,51 @@ impl Template {
     }
 }
 
+/// Sent as the template's text, so the wire format is the same as a plain string.
+impl MsgPack for Template {
+    fn pack(&self) -> impl Iterator<Item = Piece<'_>> {
+        let len: usize = self.0.iter().map(|part| part.as_str().len()).sum();
+
+        let header = if len <= 0x1f {
+            [Some(Piece::from(Marker::FixStr(len as u8))), None]
+        } else {
+            [
+                Some(Piece::from(Marker::Str8)),
+                Some(Piece::from(len as u8)),
+            ]
+        };
+
+        header.into_iter().flatten().chain(
+            self.0
+                .iter()
+                .map(|part| Piece::Bytes(part.as_str().as_bytes())),
+        )
+    }
+}
+
+impl<'buf> MsgUnpack<'buf> for Template {
+    fn unpack(bytes: &mut &'buf [u8]) -> Result<Self, UnpackErr>
+    where
+        Self: Sized,
+    {
+        let text: &str = MsgUnpack::unpack(bytes)?;
+        Template::new(text).map_err(|_| UnpackErr::Other("invalid template"))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Part {
     Text(String<MAX_TEXT_LEN>),
     Token(Token),
+}
+
+impl Part {
+    fn as_str(&self) -> &str {
+        match self {
+            Part::Text(text) => text.as_str(),
+            Part::Token(token) => token.source(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,6 +143,15 @@ impl Token {
             "layer" => Ok(Self::Layer),
             "battery" => Ok(Self::Battery),
             _ => Err(RenderError::UnknownToken),
+        }
+    }
+
+    fn source(self) -> &'static str {
+        match self {
+            Self::Half => "{half}",
+            Self::Switch => "{switch}",
+            Self::Layer => "{layer}",
+            Self::Battery => "{battery}",
         }
     }
 }

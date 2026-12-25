@@ -4,6 +4,10 @@ mod template;
 
 use embassy_sync::signal::Signal;
 use heapless::Vec;
+use msgpck::{
+    MsgPack, MsgUnpack, Piece, UnpackErr,
+    helpers::{pack_array_header, unpack_array_header},
+};
 
 use crate::{
     event::Half,
@@ -11,11 +15,17 @@ use crate::{
     util::CS,
 };
 
-use template::Template;
+pub use template::Template;
 
 /// Latest screen to show on a display. The display takes the value once and replaces its screen
 /// with it. Nothing else keeps a copy.
 pub static SCREEN_UPDATE: Signal<CS, Screen> = Signal::new();
+
+/// Asks the display task for its current screen. Answered through [SCREEN_REPLY].
+pub static SCREEN_QUERY: Signal<CS, ()> = Signal::new();
+
+/// The display task's current screen, in answer to [SCREEN_QUERY].
+pub static SCREEN_REPLY: Signal<CS, Screen> = Signal::new();
 
 /// Most widgets a screen can hold.
 pub const MAX_WIDGETS: usize = 16;
@@ -26,13 +36,13 @@ pub const MAX_TEXT_LEN: usize = 32;
 /// A decoded video frame, as produced by the video decoder.
 pub type VideoFrame = [[bool; DISP_HEIGHT]; DISP_WIDTH];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, MsgPack, MsgUnpack)]
 pub enum StatusKind {
     Bluetooth,
     Usb,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, MsgPack, MsgUnpack)]
 pub enum Widget {
     /// Text, where `{token}` placeholders are replaced with live values. Not drawn while a
     /// token has no value yet.
@@ -57,11 +67,12 @@ pub enum Widget {
     },
 
     /// Fills a rectangle with white.
-    Clear {
+    Solid {
         x: u8,
         y: u8,
         width: u8,
         height: u8,
+        filled: bool,
     },
 
     /// The current video frame, from [ScreenState::video]. Not drawn if there is none.
@@ -71,6 +82,30 @@ pub enum Widget {
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Screen {
     pub widgets: Vec<Widget, MAX_WIDGETS>,
+}
+
+impl MsgPack for Screen {
+    fn pack(&self) -> impl Iterator<Item = Piece<'_>> {
+        pack_array_header(self.widgets.len())
+            .chain(self.widgets.iter().flat_map(|widget| widget.pack()))
+    }
+}
+
+impl<'buf> MsgUnpack<'buf> for Screen {
+    fn unpack(bytes: &mut &'buf [u8]) -> Result<Self, UnpackErr>
+    where
+        Self: Sized,
+    {
+        let len = unpack_array_header(bytes)?;
+        let mut widgets = Vec::new();
+        for _ in 0..len {
+            let widget: Widget = MsgUnpack::unpack(bytes)?;
+            widgets
+                .push(widget)
+                .map_err(|_| UnpackErr::Other("too many widgets"))?;
+        }
+        Ok(Self { widgets })
+    }
 }
 
 /// Live values that text tokens, status icons, and the video are drawn from.
@@ -138,11 +173,12 @@ impl Screen {
             ]),
             Half::Right => Vec::from_slice(&[
                 Widget::Video,
-                Widget::Clear {
+                Widget::Solid {
                     x: 142,
                     y: 0,
                     width: 18,
                     height: 10,
+                    filled: false,
                 },
                 Widget::Icon {
                     x: 143,
@@ -214,17 +250,18 @@ pub trait WidgetRenderer: KeyboardDisplay {
                 self.draw_icon(icon, usize::from(x), usize::from(y));
             }
 
-            Widget::Clear {
+            Widget::Solid {
                 x,
                 y,
                 width,
                 height,
+                filled,
             } => {
                 let x = usize::from(x);
                 let y = usize::from(y);
                 for px in x..x + usize::from(width) {
                     for py in y..y + usize::from(height) {
-                        self.draw_pixel(px, py, Color::White);
+                        self.draw_pixel(px, py, if filled { Color::Black } else { Color::White });
                     }
                 }
             }

@@ -174,13 +174,21 @@ fn generate_images_mod_file() {
         })
         .collect::<TokenStream>();
 
+    let all_variants = enum_variant_names
+        .iter()
+        .map(|(_, enum_name)| quote! { Icon::#enum_name, })
+        .collect::<TokenStream>();
+
     let enum_content = quote! {
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, ::msgpck::MsgPack, ::msgpck::MsgUnpack)]
         pub enum Icon {
             #enum_variant_decls
         }
 
         impl Icon {
+            /// Every icon, in declaration order.
+            pub const ALL: &[Icon] = &[#all_variants];
+
             #[allow(missing_docs)]
             pub fn get_image<'a>(&self) -> xbm_image::Iter<'a> {
                 match &self {
