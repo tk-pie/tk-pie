@@ -4,6 +4,7 @@ mod key_mapper;
 mod layouts;
 mod mat;
 mod ron_utils;
+mod screen_editor;
 mod serial;
 
 use clap::Parser;
@@ -57,6 +58,20 @@ pub struct App {
 
     #[serde(skip)]
     serial: SerialState,
+
+    #[serde(skip)]
+    screen: screen_editor::ScreenEditor,
+
+    #[serde(skip)]
+    tab: MainTab,
+}
+
+/// Which tab is currently active in the main area.
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+pub enum MainTab {
+    #[default]
+    KeyboardLayout,
+    Screen,
 }
 
 impl App {
@@ -120,9 +135,12 @@ impl eframe::App for App {
             gui_settings,
             edit_mode,
             serial,
+            screen,
+            tab,
         } = self;
 
         serial.check_serial();
+        screen.update(ui.ctx(), serial);
 
         #[cfg(not(target_arch = "wasm32"))] // no File->Quit on web pages!
         egui::Panel::top("top_panel").show(ui, |ui| {
@@ -135,8 +153,26 @@ impl eframe::App for App {
             });
         });
 
+        egui::Panel::top("tabs").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.selectable_value(tab, MainTab::KeyboardLayout, "Keyboard layout");
+                ui.selectable_value(tab, MainTab::Screen, "Screen");
+            });
+        });
+
         gui::side_panel::side_panel(ui, serial, gui_settings, edit_mode, layouts);
 
-        gui::central_panel::central_panel(ui, gui_settings, &mut layouts.active, edit_mode, serial);
+        match tab {
+            MainTab::KeyboardLayout => {
+                gui::central_panel::central_panel(
+                    ui,
+                    gui_settings,
+                    &mut layouts.active,
+                    edit_mode,
+                    serial,
+                );
+            }
+            MainTab::Screen => screen.show(ui, serial),
+        }
     }
 }

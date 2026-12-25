@@ -6,7 +6,7 @@ edition = "2024"
 [target.'cfg(target_os = "linux")'.dependencies.tk-pie]
 path = "../lib"
 package = "tk-pie"
-features = ["std"]
+features = ["std", "niceview"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
 clap = { workspace = true, features = ["derive"] }
