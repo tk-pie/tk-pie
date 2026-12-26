@@ -6,7 +6,7 @@ use crate::{
     niceview::{
         KeyboardDisplay,
         color::Color,
-        screen::{Screen, ScreenState, WidgetRenderer},
+        screen::{SCREEN_QUERY, SCREEN_REPLY, SCREEN_UPDATE, Screen, ScreenState, WidgetRenderer},
         video_decoder::VideoDecoder,
     },
 };
@@ -187,11 +187,11 @@ pub async fn niceview_task(
         .receiver()
         .expect("CONNECTED: out of receivers");
     loop {
-        if let Some(new_screen) = crate::niceview::screen::SCREEN_UPDATE.try_take() {
+        if let Some(new_screen) = SCREEN_UPDATE.try_take() {
             screen = new_screen;
         }
-        if crate::niceview::screen::SCREEN_QUERY.try_take().is_some() {
-            crate::niceview::screen::SCREEN_REPLY.signal(screen.clone());
+        if SCREEN_QUERY.try_take().is_some() {
+            SCREEN_REPLY.signal(screen.clone());
         }
         if let Some(current) = layer.try_get() {
             state.layer = Some(current);

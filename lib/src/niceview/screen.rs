@@ -17,8 +17,7 @@ use crate::{
 
 pub use template::Template;
 
-/// Latest screen to show on a display. The display takes the value once and replaces its screen
-/// with it. Nothing else keeps a copy.
+/// Signal to update the layout of the screen.
 pub static SCREEN_UPDATE: Signal<CS, Screen> = Signal::new();
 
 /// Asks the display task for its current screen. Answered through [SCREEN_REPLY].
