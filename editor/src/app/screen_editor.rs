@@ -6,7 +6,7 @@ use tk_pie::{
         color::Color,
         screen::{
             MAX_WIDGETS, RenderError, Screen, ScreenState, StatusKind, Template, Widget,
-            WidgetRenderer,
+            WidgetKind, WidgetRenderer,
         },
     },
 };
@@ -43,8 +43,8 @@ struct EditWidget {
 
 impl EditWidget {
     fn new(widget: Widget) -> Self {
-        let text = match &widget {
-            Widget::Text { template, .. } => template.to_text().as_str().to_owned(),
+        let text = match &widget.kind {
+            WidgetKind::Text { template, .. } => template.to_text().as_str().to_owned(),
             _ => String::new(),
         };
 
@@ -56,71 +56,13 @@ impl EditWidget {
     }
 }
 
-#[derive(Clone, Copy)]
-enum WidgetKind {
-    Text,
-    Icon,
-    Status,
-    Solid,
-    Video,
-}
-
-impl WidgetKind {
-    const ALL: [WidgetKind; 5] = [
-        WidgetKind::Text,
-        WidgetKind::Icon,
-        WidgetKind::Status,
-        WidgetKind::Solid,
-        WidgetKind::Video,
-    ];
-
-    fn label(self) -> &'static str {
-        match self {
-            WidgetKind::Text => "Text",
-            WidgetKind::Icon => "Icon",
-            WidgetKind::Status => "Status",
-            WidgetKind::Solid => "Solid",
-            WidgetKind::Video => "Video",
-        }
-    }
-
-    fn default_widget(self) -> Widget {
-        match self {
-            WidgetKind::Text => Widget::Text {
-                x: 10,
-                y: 10,
-                size: TextVariant::Regular,
-                template: Template::new("Text").expect("\"Text\" is a valid template"),
-            },
-            WidgetKind::Icon => Widget::Icon {
-                x: 10,
-                y: 10,
-                icon: Icon::BatteryFull,
-            },
-            WidgetKind::Status => Widget::Status {
-                x: 10,
-                y: 10,
-                kind: StatusKind::Bluetooth,
-            },
-            WidgetKind::Solid => Widget::Solid {
-                x: 0,
-                y: 0,
-                width: 10,
-                height: 10,
-                filled: false,
-            },
-            WidgetKind::Video => Widget::Video,
-        }
-    }
-}
-
-fn kind_label(widget: &Widget) -> &'static str {
-    match widget {
-        Widget::Text { .. } => WidgetKind::Text.label(),
-        Widget::Icon { .. } => WidgetKind::Icon.label(),
-        Widget::Status { .. } => WidgetKind::Status.label(),
-        Widget::Solid { .. } => WidgetKind::Solid.label(),
-        Widget::Video => WidgetKind::Video.label(),
+fn widget_kind_label(kind: &WidgetKind) -> &'static str {
+    match kind {
+        WidgetKind::Text { .. } => "Text",
+        WidgetKind::Icon { .. } => "Icon",
+        WidgetKind::Status { .. } => "Status",
+        WidgetKind::Rectangle { .. } => "Rectangle",
+        WidgetKind::Video => "Video",
     }
 }
 
@@ -194,6 +136,14 @@ impl ScreenEditor {
 
     /// Show the screen editor in the central area.
     pub fn show(&mut self, ui: &mut Ui, serial: &mut SerialState) {
+        // Must be before the central panel in order to render above rather than below it (and be hidden).
+        egui::Panel::right("screen_help")
+            .resizable(true)
+            .size_range(200.0..=400.0)
+            .show(ui, |ui| {
+                self.show_help(ui);
+            });
+
         egui::CentralPanel::default().show(ui, |ui| {
             ScrollArea::vertical().show(ui, |ui| {
                 self.show_preview(ui);
@@ -201,13 +151,6 @@ impl ScreenEditor {
                 self.show_actions(ui, serial);
             });
         });
-
-        egui::Panel::right("screen_help")
-            .resizable(true)
-            .size_range(200.0..=400.0)
-            .show(ui, |ui| {
-                self.show_help(ui);
-            });
     }
 
     fn show_help(&self, ui: &mut Ui) {
@@ -244,7 +187,7 @@ impl ScreenEditor {
     }
 
     fn reset(&mut self) {
-        self.load(&Screen::default_for(self.half));
+        self.load(&Screen::new());
     }
 
     fn load(&mut self, screen: &Screen) {
@@ -297,7 +240,11 @@ impl ScreenEditor {
             ui.add_space(4.0);
             ui.group(|ui| {
                 ui.horizontal(|ui| {
-                    ui.label(format!("{}. {}", index + 1, kind_label(&item.widget)));
+                    ui.label(format!(
+                        "{}. {}",
+                        index + 1,
+                        widget_kind_label(&item.widget.kind)
+                    ));
                     if ui.add_enabled(index > 0, Button::new("Up")).clicked() {
                         action = Some((index, Action::Up));
                     }
@@ -326,15 +273,51 @@ impl ScreenEditor {
         }
 
         ui.add_space(12.0);
+        ui.heading("Add widgets");
         ui.horizontal_wrapped(|ui| {
-            for kind in WidgetKind::ALL {
-                let can_add = self.widgets.len() < MAX_WIDGETS;
-                if ui
-                    .add_enabled(can_add, Button::new(format!("Add {}", kind.label())))
-                    .clicked()
-                {
-                    self.widgets.push(EditWidget::new(kind.default_widget()));
-                }
+            let can_add = self.widgets.len() < MAX_WIDGETS;
+            if ui.add_enabled(can_add, Button::new("Add text")).clicked() {
+                self.widgets
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Text {
+                        size: TextVariant::Regular,
+                        template: Template::new(),
+                    })));
+            }
+            if ui.add_enabled(can_add, Button::new("Add icon")).clicked() {
+                self.widgets
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Icon {
+                        icon: Icon::Pie,
+                    })));
+            }
+            if ui
+                .add_enabled(can_add, Button::new("Add bluetooth"))
+                .clicked()
+            {
+                self.widgets
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Status {
+                        kind: StatusKind::Bluetooth,
+                    })));
+            }
+            if ui.add_enabled(can_add, Button::new("Add usb")).clicked() {
+                self.widgets
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Status {
+                        kind: StatusKind::Usb,
+                    })));
+            }
+            if ui
+                .add_enabled(can_add, Button::new("Add rectangle"))
+                .clicked()
+            {
+                self.widgets
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Rectangle {
+                        width: 25,
+                        height: 25,
+                        filled: true,
+                    })));
+            }
+            if ui.add_enabled(can_add, Button::new("Add video")).clicked() {
+                self.widgets
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Video)));
             }
         });
     }
@@ -383,20 +366,18 @@ enum Action {
 
 /// Editing view of one widget.
 fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
-    match &mut item.widget {
-        Widget::Text {
-            x,
-            y,
-            size,
-            template,
-        } => {
-            position(ui, x, y);
+    let x = &mut item.widget.x;
+    let y = &mut item.widget.y;
 
+    position(ui, x, y);
+
+    match &mut item.widget.kind {
+        WidgetKind::Text { size, template } => {
             ui.horizontal(|ui| {
                 ui.label("Text");
                 let response = ui.text_edit_singleline(&mut item.text);
                 if response.changed() {
-                    match Template::new(&item.text) {
+                    match Template::parse(&item.text) {
                         Ok(new) => {
                             *template = new;
                             item.error = None;
@@ -418,9 +399,7 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
                 });
         }
 
-        Widget::Icon { x, y, icon } => {
-            position(ui, x, y);
-
+        WidgetKind::Icon { icon } => {
             ComboBox::from_id_salt(("icon", index))
                 .selected_text(format!("{icon:?}"))
                 .show_ui(ui, |ui| {
@@ -430,9 +409,7 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
                 });
         }
 
-        Widget::Status { x, y, kind } => {
-            position(ui, x, y);
-
+        WidgetKind::Status { kind } => {
             ComboBox::from_id_salt(("status", index))
                 .selected_text(format!("{kind:?}"))
                 .show_ui(ui, |ui| {
@@ -442,15 +419,11 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
                 });
         }
 
-        Widget::Solid {
-            x,
-            y,
+        WidgetKind::Rectangle {
             width,
             height,
             filled,
         } => {
-            position(ui, x, y);
-
             ui.horizontal(|ui| {
                 ui.label("Width");
                 ui.add(DragValue::new(width).range(1..=DISP_WIDTH as u8));
@@ -467,8 +440,9 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
             });
         }
 
-        Widget::Video => {
-            ui.label("Shows the video, filling the whole screen.");
+        WidgetKind::Video => {
+            // TODO: Actually render something to mark out the area (not sure what, rectangle?)
+            ui.label("Shows the video, starting at the provided offset and covering a screen-sized area.");
         }
     }
 }
@@ -514,7 +488,7 @@ const TOKENS: [(&str, &str); 4] = [
 
 /// What a template expands to with the sample values.
 fn expand_sample(template: &str, state: &ScreenState<'_>) -> String {
-    match Template::new(template) {
+    match Template::parse(template) {
         Ok(template) => match template.expand(state) {
             Ok(text) => text.as_str().to_owned(),
             Err(error) => format!("{error:?}"),

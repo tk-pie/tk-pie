@@ -18,9 +18,14 @@ const MAX_PARTS: usize = 8;
 pub struct Template(Vec<Part, MAX_PARTS>);
 
 impl Template {
+    /// Returns a new empty [Template].
+    pub fn new() -> Self {
+        Self(Vec::new())
+    }
+
     /// Checks `text` and splits it into parts. Fails on an unclosed `{`, an unknown token, or text
     /// that is too long or has too many parts.
-    pub fn new(text: &str) -> Result<Self, RenderError> {
+    pub fn parse(text: &str) -> Result<Self, RenderError> {
         if text.len() > MAX_TEXT_LEN {
             return Err(RenderError::TextTooLong);
         }
@@ -108,7 +113,7 @@ impl<'buf> MsgUnpack<'buf> for Template {
         Self: Sized,
     {
         let text: &str = MsgUnpack::unpack(bytes)?;
-        Template::new(text).map_err(|_| UnpackErr::Other("invalid template"))
+        Template::parse(text).map_err(|_| UnpackErr::Other("invalid template"))
     }
 }
 

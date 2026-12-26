@@ -43,33 +43,38 @@ pub enum StatusKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, MsgPack, MsgUnpack)]
-pub enum Widget {
+pub struct Widget {
+    pub x: u8,
+    pub y: u8,
+    pub kind: WidgetKind,
+}
+
+impl Widget {
+    pub fn new_for(kind: WidgetKind) -> Self {
+        Self { x: 10, y: 10, kind }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, MsgPack, MsgUnpack)]
+pub enum WidgetKind {
     /// Text, where `{token}` placeholders are replaced with live values. Not drawn while a
     /// token has no value yet.
     Text {
-        x: u8,
-        y: u8,
         size: TextVariant,
         template: Template,
     },
 
     Icon {
-        x: u8,
-        y: u8,
         icon: Icon,
     },
 
     /// An icon that follows the live Bluetooth or USB state.
     Status {
-        x: u8,
-        y: u8,
         kind: StatusKind,
     },
 
     /// Fills a rectangle with white.
-    Solid {
-        x: u8,
-        y: u8,
+    Rectangle {
         width: u8,
         height: u8,
         filled: bool,
@@ -82,6 +87,14 @@ pub enum Widget {
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Screen {
     pub widgets: Vec<Widget, MAX_WIDGETS>,
+}
+
+impl Screen {
+    pub fn new() -> Self {
+        Self {
+            widgets: Vec::new(),
+        }
+    }
 }
 
 impl MsgPack for Screen {
@@ -157,52 +170,6 @@ pub enum RenderError {
     TooManyParts,
 }
 
-impl Screen {
-    /// The screen shown on `half` until a custom one is configured.
-    pub fn default_for(half: Half) -> Self {
-        let widgets = match half {
-            Half::Left => Vec::from_slice(&[
-                text(10, 24, TextVariant::LargeBold, "TK-Pie"),
-                text(10, 52, TextVariant::Large, "{half}"),
-                text(10, 66, TextVariant::Regular, "Switch {switch}"),
-                Widget::Icon {
-                    x: 143,
-                    y: 1,
-                    icon: Icon::BatteryThreeQuarter,
-                },
-            ]),
-            Half::Right => Vec::from_slice(&[
-                Widget::Video,
-                Widget::Solid {
-                    x: 142,
-                    y: 0,
-                    width: 18,
-                    height: 10,
-                    filled: false,
-                },
-                Widget::Icon {
-                    x: 143,
-                    y: 1,
-                    icon: Icon::BatteryHalf,
-                },
-            ]),
-        };
-
-        Self {
-            widgets: widgets.expect("default screen fits in MAX_WIDGETS"),
-        }
-    }
-}
-
-fn text(x: u8, y: u8, size: TextVariant, text: &str) -> Widget {
-    Widget::Text {
-        x,
-        y,
-        size,
-        template: Template::new(text).expect("default text is a valid template"),
-    }
-}
-
 /// Draws screens and their widgets onto a display. Implemented for every [KeyboardDisplay].
 pub trait WidgetRenderer: KeyboardDisplay {
     /// Draw every widget of `screen`, in order. Later widgets draw over earlier ones. The caller
@@ -224,41 +191,34 @@ pub trait WidgetRenderer: KeyboardDisplay {
         widget: &Widget,
         state: &ScreenState<'_>,
     ) -> Result<(), RenderError> {
-        match *widget {
-            Widget::Text {
-                x,
-                y,
-                size,
-                ref template,
-            } => match template.expand(state) {
-                Ok(text) => self.draw_text(text.as_str(), usize::from(x), usize::from(y), size),
+        let x: usize = widget.x.into();
+        let y: usize = widget.y.into();
+        match widget.kind {
+            WidgetKind::Text { size, ref template } => match template.expand(state) {
+                Ok(text) => self.draw_text(text.as_str(), x, y, size),
                 Err(RenderError::MissingValue) => {}
                 Err(error) => return Err(error),
             },
 
-            Widget::Icon { x, y, icon } => {
-                self.draw_icon(icon, usize::from(x), usize::from(y));
+            WidgetKind::Icon { icon } => {
+                self.draw_icon(icon, x, y);
             }
 
-            Widget::Status { x, y, kind } => {
+            WidgetKind::Status { kind } => {
                 let icon = match kind {
                     StatusKind::Bluetooth if state.bluetooth => Icon::BluetoothConnected,
                     StatusKind::Bluetooth => Icon::BluetoothDisconnected,
                     StatusKind::Usb if state.usb => Icon::Usb,
                     StatusKind::Usb => Icon::NoUsb,
                 };
-                self.draw_icon(icon, usize::from(x), usize::from(y));
+                self.draw_icon(icon, x, y);
             }
 
-            Widget::Solid {
-                x,
-                y,
+            WidgetKind::Rectangle {
                 width,
                 height,
                 filled,
             } => {
-                let x = usize::from(x);
-                let y = usize::from(y);
                 for px in x..x + usize::from(width) {
                     for py in y..y + usize::from(height) {
                         self.draw_pixel(px, py, if filled { Color::Black } else { Color::White });
@@ -266,12 +226,12 @@ pub trait WidgetRenderer: KeyboardDisplay {
                 }
             }
 
-            Widget::Video => {
+            WidgetKind::Video => {
                 if let Some(frame) = state.video {
-                    for (x, column) in frame.iter().enumerate() {
-                        for (y, &on) in column.iter().enumerate() {
+                    for (px, column) in frame.iter().enumerate() {
+                        for (py, &on) in column.iter().enumerate() {
                             let color = if on { Color::White } else { Color::Black };
-                            self.draw_pixel(x, y, color);
+                            self.draw_pixel(x + px, y + py, color);
                         }
                     }
                 }
