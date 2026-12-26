@@ -5,8 +5,8 @@ use tk_pie::{
         DISP_HEIGHT, DISP_WIDTH, Icon, KeyboardDisplay, TextVariant,
         color::Color,
         screen::{
-            MAX_WIDGETS, RenderError, Screen, ScreenState, StatusKind, Template, Widget,
-            WidgetKind, WidgetRenderer,
+            MAX_WIDGETS, RenderError, Screen, ScreenState, Template, Widget, WidgetKind,
+            WidgetRenderer,
         },
     },
 };
@@ -24,8 +24,6 @@ const TEXT_VARIANTS: [TextVariant; 3] = [
     TextVariant::Large,
     TextVariant::LargeBold,
 ];
-
-const STATUS_KINDS: [StatusKind; 2] = [StatusKind::Bluetooth, StatusKind::Usb];
 
 pub struct ScreenEditor {
     half: Half,
@@ -60,8 +58,10 @@ fn widget_kind_label(kind: &WidgetKind) -> &'static str {
     match kind {
         WidgetKind::Text { .. } => "Text",
         WidgetKind::Icon { .. } => "Icon",
-        WidgetKind::Status { .. } => "Status",
         WidgetKind::Rectangle { .. } => "Rectangle",
+        WidgetKind::Bluetooth => "Bluetooth",
+        WidgetKind::Usb => "USB",
+        WidgetKind::Battery => "Battery",
         WidgetKind::Video => "Video",
     }
 }
@@ -294,15 +294,18 @@ impl ScreenEditor {
                 .clicked()
             {
                 self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Status {
-                        kind: StatusKind::Bluetooth,
-                    })));
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Bluetooth)));
             }
             if ui.add_enabled(can_add, Button::new("Add usb")).clicked() {
                 self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Status {
-                        kind: StatusKind::Usb,
-                    })));
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Usb)));
+            }
+            if ui
+                .add_enabled(can_add, Button::new("Add battery"))
+                .clicked()
+            {
+                self.widgets
+                    .push(EditWidget::new(Widget::new_for(WidgetKind::Battery)));
             }
             if ui
                 .add_enabled(can_add, Button::new("Add rectangle"))
@@ -409,16 +412,6 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
                 });
         }
 
-        WidgetKind::Status { kind } => {
-            ComboBox::from_id_salt(("status", index))
-                .selected_text(format!("{kind:?}"))
-                .show_ui(ui, |ui| {
-                    for variant in STATUS_KINDS {
-                        ui.selectable_value(kind, variant, format!("{variant:?}"));
-                    }
-                });
-        }
-
         WidgetKind::Rectangle {
             width,
             height,
@@ -443,6 +436,13 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
         WidgetKind::Video => {
             // TODO: Actually render something to mark out the area (not sure what, rectangle?)
             ui.label("Shows the video, starting at the provided offset and covering a screen-sized area.");
+        }
+
+        kind => {
+            ui.label(format!(
+                "Display current status of {}",
+                widget_kind_label(kind)
+            ));
         }
     }
 }

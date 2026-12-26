@@ -176,7 +176,7 @@ pub async fn niceview_task(
 
     display.clear_display().await;
 
-    let mut screen = Screen::default_for(half);
+    let mut screen = Screen::new();
     let mut state = ScreenState::new(half);
 
     let mut layer = crate::keyboard::ACTIVE_LAYER
@@ -208,7 +208,7 @@ pub async fn niceview_task(
         };
         if let Err(error) = display.render_screen(&screen, &frame_state) {
             log::error!("failed to render screen, reverting to default: {error:?}");
-            screen = Screen::default_for(half);
+            screen = Screen::new();
         }
         display.flush().await;
 

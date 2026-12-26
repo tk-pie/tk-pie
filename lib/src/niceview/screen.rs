@@ -36,12 +36,6 @@ pub const MAX_TEXT_LEN: usize = 32;
 /// A decoded video frame, as produced by the video decoder.
 pub type VideoFrame = [[bool; DISP_HEIGHT]; DISP_WIDTH];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, MsgPack, MsgUnpack)]
-pub enum StatusKind {
-    Bluetooth,
-    Usb,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, MsgPack, MsgUnpack)]
 pub struct Widget {
     pub x: u8,
@@ -68,10 +62,14 @@ pub enum WidgetKind {
         icon: Icon,
     },
 
-    /// An icon that follows the live Bluetooth or USB state.
-    Status {
-        kind: StatusKind,
-    },
+    /// Icon for current status of bluetooth.
+    Bluetooth,
+
+    /// Icon for current status of USB connectivity.
+    Usb,
+
+    /// Icon reflecting current status of the battery level.
+    Battery,
 
     /// Fills a rectangle with white.
     Rectangle {
@@ -204,13 +202,32 @@ pub trait WidgetRenderer: KeyboardDisplay {
                 self.draw_icon(icon, x, y);
             }
 
-            WidgetKind::Status { kind } => {
-                let icon = match kind {
-                    StatusKind::Bluetooth if state.bluetooth => Icon::BluetoothConnected,
-                    StatusKind::Bluetooth => Icon::BluetoothDisconnected,
-                    StatusKind::Usb if state.usb => Icon::Usb,
-                    StatusKind::Usb => Icon::NoUsb,
+            WidgetKind::Bluetooth => {
+                let icon = match state.bluetooth {
+                    true => Icon::BluetoothConnected,
+                    false => Icon::BluetoothDisconnected,
                 };
+
+                self.draw_icon(icon, x, y);
+            }
+
+            WidgetKind::Usb => {
+                let icon = match state.usb {
+                    true => Icon::Usb,
+                    false => Icon::NoUsb,
+                };
+
+                self.draw_icon(icon, x, y);
+            }
+
+            WidgetKind::Battery => {
+                let icon = match state.battery_percent {
+                    ..25 => Icon::BatteryQuarter,
+                    25..50 => Icon::BatteryHalf,
+                    50..75 => Icon::BatteryThreeQuarter,
+                    75.. => Icon::BatteryFull,
+                };
+
                 self.draw_icon(icon, x, y);
             }
 
