@@ -56,7 +56,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     let timg0 = TimerGroup::new(p.TIMG0);
 
     // TODO: try `start_with_idle_hook` to improve battery life (experimental)
-    esp_rtos::start(timg0.timer0, p.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     let spawners = Spawners {
         // TODO: set up interrupt executors

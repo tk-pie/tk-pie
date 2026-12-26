@@ -65,8 +65,8 @@ esp-println = { workspace = true, features = ["esp32c6", "log-04"] }
 esp-alloc = { workspace = true, features = ["esp32c6"] }
 esp-backtrace = { workspace = true, features = ["esp32c6", "panic-handler", "println"] }
 esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
-trouble-host = { version = "0.8.0", features = ["gatt", "security"], optional = true }
-esp-radio = { version = "1.0.0-beta.1", features = [
+trouble-host = { workspace = true, features = ["gatt", "security"], optional = true }
+esp-radio = { workspace = true, features = [
   "ble",
   "esp32c6",
   "unstable",
