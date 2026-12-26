@@ -1,4 +1,4 @@
-#[cfg(any(feature = "wired-hemicom", feature = "usb-hid"))]
+#[cfg(feature = "wired-hemicom")]
 use crate::hal::{self, IUart};
 use crate::keyboard::KeyboardConfig;
 #[cfg(target_arch = "arm")]

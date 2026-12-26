@@ -10,7 +10,6 @@ use core::mem::size_of;
 ///
 /// Unlike usbd_hids KeyboardReport, this one supports N-key rollover.
 #[derive(Clone, Copy, PartialEq, Eq, Zeroable, Pod)]
-#[cfg(feature = "n-key-rollover")]
 #[repr(C, packed)]
 pub struct KeyboardReport {
     pub modifier: u8,
@@ -19,21 +18,9 @@ pub struct KeyboardReport {
     pub keycodes: [u8; 27],
 }
 
-#[cfg(not(feature = "n-key-rollover"))]
-pub use ::usbd_hid::descriptor::KeyboardReport;
-
-#[cfg(feature = "n-key-rollover")]
 pub const EMPTY_KEYBOARD_REPORT: KeyboardReport = KeyboardReport {
     modifier: 0,
     keycodes: [0; 27],
-};
-
-#[cfg(not(feature = "n-key-rollover"))]
-pub const EMPTY_KEYBOARD_REPORT: KeyboardReport = KeyboardReport {
-    modifier: 0,
-    leds: 0,
-    reserved: 0,
-    keycodes: [0; 6],
 };
 
 /// Get the byte index, and the mask for that byte, in the keycode bitmap.
@@ -46,7 +33,6 @@ fn key_to_byte_mask(key: Key) -> (usize, u8) {
     (usize::from(byte), mask)
 }
 
-#[cfg(feature = "n-key-rollover")]
 impl KeyboardReport {
     #[inline(always)]
     pub fn set_key(&mut self, key: Key, pressed: bool) {
@@ -116,7 +102,6 @@ impl KeyboardReport {
 
 // bitmasks for the `modifier` field
 
-#[cfg(feature = "n-key-rollover")]
 impl usbd_hid::descriptor::SerializedDescriptor for KeyboardReport {
     fn desc() -> &'static [u8] {
         // Manually define the descriptor since I can't figure out how to get

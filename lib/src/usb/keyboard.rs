@@ -219,11 +219,7 @@ async fn write_reports(mut stream: HidStream, ctx: &'static Context) -> Result<(
             log::trace!("keys: {:x?}", report.keycodes);
         }
 
-        #[cfg(feature = "n-key-rollover")]
         stream.write(report.as_bytes()).await?;
-
-        #[cfg(not(feature = "n-key-rollover"))]
-        stream.write_serialize(&report).await?;
     }
 }
 

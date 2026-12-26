@@ -1,9 +1,6 @@
 use embassy_executor::Spawner;
-use embassy_sync::pubsub::WaitResult;
-#[cfg(feature = "bluetooth")]
-use embassy_sync::pubsub::{PubSubChannel, Publisher, Subscriber};
+use embassy_sync::pubsub::{PubSubChannel, Publisher, Subscriber, WaitResult};
 use esp_hal::timer::timg::TimerGroup;
-
 #[cfg(feature = "niceview")]
 use esp_hal::{
     gpio::{Level, Output, OutputConfig},
@@ -13,22 +10,21 @@ use esp_hal::{
 
 #[cfg(feature = "niceview")]
 use crate::esp32_niceview::{NiceView, niceview_task};
+use crate::event::button;
 #[cfg(feature = "wired-hemicom")]
 use crate::hemicom::uart;
-
-#[cfg(feature = "bluetooth")]
-use {
-    crate::{bluetooth, event::button, util::CS},
-    embassy_crypto_rustcrypto as _,
-    esp_radio::ble::controller::BleConnector,
-    trouble_host::prelude::ExternalController,
-};
-
+use crate::keyboard::KbEvents;
+use crate::keypress_handler::keypress_handler;
+use crate::util::CS;
 use crate::{
     board::{Board, MappedBoard},
-    keyboard::KbEvents,
     spawners::Spawners,
     util::stall,
+};
+#[cfg(feature = "bluetooth")]
+use {
+    crate::bluetooth, embassy_crypto_rustcrypto as _, esp_radio::ble::controller::BleConnector,
+    trouble_host::prelude::ExternalController,
 };
 
 // TODO: set up interrupt executors
@@ -125,6 +121,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         NiceView::new(spi, cs)
     };
 
+    #[allow(unused)]
     let half = board.keyboard.half;
 
     let Some([events1, events2, events3]) = board.keyboard.create(spawners).await else {
@@ -170,9 +167,6 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     stall().await
 }
 
-use crate::keypress_handler::keypress_handler;
-
-#[cfg(feature = "bluetooth")]
 #[embassy_executor::task]
 async fn keypress_handler_task(
     mut events: KbEvents,

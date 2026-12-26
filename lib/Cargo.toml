@@ -91,10 +91,9 @@ rust-format.workspace = true
 xbm-converter.workspace = true
 
 [features]
-default = ["n-key-rollover", "usb-hid", "wired-hemicom", "bluetooth"]
+default = ["usb-hid", "wired-hemicom", "bluetooth"]
 
 std = []
-n-key-rollover=[]
 wired-hemicom=[]
 usb-hid=[]
 niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide", "dep:xbm-image"]

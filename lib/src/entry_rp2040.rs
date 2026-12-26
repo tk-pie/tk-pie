@@ -8,12 +8,14 @@ use static_cell::StaticCell;
 use crate::{
     board::{Board, MappedBoard},
     lights::LightDriver,
-    logger::{LogMultiplexer, LogOutput},
+    logger::LogOutput,
     rgb::Rgb,
     spawners::Spawners,
     util::stall,
-    {allocator, hemicom::uart, rtt, usb},
+    {allocator, rtt},
 };
+#[cfg(feature = "usb-hid")]
+use crate::{logger::LogMultiplexer, usb};
 
 static EXECUTOR_HIGH: InterruptExecutor = InterruptExecutor::new();
 static EXECUTOR_MED: InterruptExecutor = InterruptExecutor::new();
@@ -82,12 +84,22 @@ async fn main_task(
         return;
     };
 
-    uart::start(board.tx, board.rx, board.UART0, half, spawners, events2).await;
+    cfg_select! {
+        feature = "wired-hemicom" => {
+            crate::hemicom::uart::start(board.tx, board.rx, board.UART0, half, spawners, events2)
+                .await;
+        }
+        _ => drop((half, events2)),
+    }
 
     // TODO: delaying the logger until here is not ideal
-    let usb_logger = usb::driver::setup_logger_and_keyboard(board.USB, events1).await;
-
-    LogMultiplexer::new(&[rtt_logger, usb_logger]).init();
+    cfg_select! {
+        feature = "usb-hid" => {
+            let usb_logger = usb::driver::setup_logger_and_keyboard(board.USB, events1).await;
+            LogMultiplexer::new(&[rtt_logger, usb_logger]).init();
+        }
+        _ => drop((rtt_logger, events1)),
+    }
 
     log::error!("log_level: error");
     log::warn!("log_level: warn");
