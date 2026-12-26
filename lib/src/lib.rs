@@ -58,5 +58,5 @@ pub mod niceview;
 #[cfg(all(target_os = "none", target_arch = "riscv32", feature = "niceview"))]
 pub mod esp32_niceview;
 
-#[cfg(any(test, all(target_os = "none", target_arch = "riscv32")))]
+#[cfg(any(test, all(target_os = "none", target_arch = "riscv32", feature = "esp32c6")))]
 pub mod gpio_expander;
