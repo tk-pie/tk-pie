@@ -23,8 +23,8 @@ impl Template {
         Self(Vec::new())
     }
 
-    /// Checks `text` and splits it into parts. Fails on an unclosed `{`, an unknown token, or text
-    /// that is too long or has too many parts.
+    /// Parses `text` into a [Template].
+    /// Returns Err on unclosed braces, unknown tokens, text that is too long or has too many parts.
     pub fn parse(text: &str) -> Result<Self, RenderError> {
         if text.len() > MAX_TEXT_LEN {
             return Err(RenderError::TextTooLong);
