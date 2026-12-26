@@ -93,6 +93,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         GPIO26: p.GPIO26,
         GPIO27: p.GPIO27,
         GPIO28: p.GPIO28,
+        #[cfg(not(feature = "esp32s31"))]
         GPIO29: p.GPIO29,
         GPIO30: p.GPIO30,
     };
@@ -115,7 +116,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
             .expect("SPI config is valid")
             .with_sck(p.GPIO22)
             .with_mosi(p.GPIO21)
-            .with_dma(p.DMA_CH0)
+            .with_dma(p.DMA_AXI_CH0)
             .into_async();
 
         NiceView::new(spi, cs)

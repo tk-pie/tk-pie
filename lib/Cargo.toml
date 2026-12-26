@@ -59,16 +59,15 @@ usbd-hid.workspace = true
 # Dependencies for embedded RISC-V
 [target.'cfg(all(target_os = "none", target_arch = "riscv32"))'.dependencies]
 embassy-executor = { workspace = true, features = ["nightly", "executor-thread", "embassy-time-driver"] }
-esp-hal = { workspace = true, features = ["esp32c6", "unstable"] }
-esp-rtos = { workspace = true, features = ["esp32c6", "log-04", "embassy", "esp-radio"] }
-esp-println = { workspace = true, features = ["esp32c6", "log-04"] }
-esp-alloc = { workspace = true, features = ["esp32c6"] }
-esp-backtrace = { workspace = true, features = ["esp32c6", "panic-handler", "println"] }
-esp-bootloader-esp-idf = { workspace = true, features = ["esp32c6"] }
+esp-hal = { workspace = true, features = ["unstable"] }
+esp-rtos = { workspace = true, features = ["log-04", "embassy", "esp-radio"] }
+esp-println = { workspace = true, features = ["log-04"] }
+esp-alloc = { workspace = true, features = [] }
+esp-backtrace = { workspace = true, features = ["panic-handler", "println"] }
+esp-bootloader-esp-idf = { workspace = true, features = [] }
 trouble-host = { workspace = true, features = ["gatt", "security"], optional = true }
 esp-radio = { workspace = true, features = [
   "ble",
-  "esp32c6",
   "unstable",
 ], optional = true }
 embassy-crypto-rustcrypto = { git = "https://github.com/embassy-rs/embassy.git", rev = "bd35bd7a7d19147c8bcae9c2eda99b25e597294c", features = [
@@ -98,3 +97,21 @@ wired-hemicom=[]
 usb-hid=[]
 niceview = ["dep:eg-bdf", "dep:embedded-graphics", "dep:miniz_oxide", "dep:xbm-image"]
 bluetooth = ["dep:trouble-host", "dep:esp-radio", "dep:embassy-crypto-rustcrypto"]
+esp32c6 = [
+  "esp-hal/esp32c6",
+  "esp-rtos/esp32c6",
+  "esp-println/esp32c6",
+  "esp-alloc/esp32c6",
+  "esp-backtrace/esp32c6",
+  "esp-bootloader-esp-idf/esp32c6",
+  "esp-radio/esp32c6",
+]
+esp32s31 = [
+  "esp-hal/esp32s31",
+  "esp-rtos/esp32s31",
+  "esp-println/esp32s31",
+  "esp-alloc/esp32s31",
+  "esp-backtrace/esp32s31",
+  "esp-bootloader-esp-idf/esp32s31",
+  "esp-radio/esp32s31",
+]

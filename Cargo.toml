@@ -76,4 +76,4 @@ opt-level = "s"
 strip = true
 lto = true
 codegen-units = 1
-trim-paths = "all"
+# trim-paths = "all"

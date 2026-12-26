@@ -87,6 +87,7 @@ pub struct Board {
     pub GPIO26: esp_hal::peripherals::GPIO26<'static>,
     pub GPIO27: esp_hal::peripherals::GPIO27<'static>,
     pub GPIO28: esp_hal::peripherals::GPIO28<'static>,
+    #[cfg(not(feature = "esp32s31"))]
     pub GPIO29: esp_hal::peripherals::GPIO29<'static>,
     pub GPIO30: esp_hal::peripherals::GPIO30<'static>,
 }
