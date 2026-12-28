@@ -43,7 +43,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     use esp_backtrace as _;
 
     // Initialize allocator
-    esp_alloc::heap_allocator!(size: 64 * 1024);
+    esp_alloc::heap_allocator!(size: 96 * 1024);
 
     // Embed crate info in firmware using esp_idf bootloader format
     esp_bootloader_esp_idf::esp_app_desc!();
