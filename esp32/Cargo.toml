@@ -17,11 +17,11 @@ embassy-executor = { workspace = true, features = ["nightly", "executor-thread",
 embassy-futures.workspace = true
 embassy-sync.workspace = true
 embassy-time.workspace = true
-esp-hal = { workspace = true, features = ["esp32c6", "unstable"] }
-esp-rtos = { workspace = true, features = ["esp32c6", "log-04", "embassy", "esp-radio"] }
+esp-hal = { workspace = true, features = ["esp32s31", "unstable"] }
+esp-rtos = { workspace = true, features = ["esp32s31", "log-04", "embassy", "esp-radio"] }
 log.workspace = true
 postcard = { workspace = true, features = ["alloc"] }
-tk-pie = { workspace = true, default-features = false, features= ["niceview", "bluetooth"] }
+tk-pie = { workspace = true, default-features = false, features= ["niceview", "bluetooth", "esp32s31"] }
 
 [build-dependencies]
 tk-pie.workspace = true

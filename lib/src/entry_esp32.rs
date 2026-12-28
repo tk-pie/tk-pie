@@ -43,7 +43,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     use esp_backtrace as _;
 
     // Initialize allocator
-    esp_alloc::heap_allocator!(size: 64 * 1024);
+    esp_alloc::heap_allocator!(size: 96 * 1024);
 
     // Embed crate info in firmware using esp_idf bootloader format
     esp_bootloader_esp_idf::esp_app_desc!();
@@ -56,7 +56,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
     let timg0 = TimerGroup::new(p.TIMG0);
 
     // TODO: try `start_with_idle_hook` to improve battery life (experimental)
-    esp_rtos::start(timg0.timer0, p.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     let spawners = Spawners {
         // TODO: set up interrupt executors
@@ -93,6 +93,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         GPIO26: p.GPIO26,
         GPIO27: p.GPIO27,
         GPIO28: p.GPIO28,
+        #[cfg(not(feature = "esp32s31"))]
         GPIO29: p.GPIO29,
         GPIO30: p.GPIO30,
     };
@@ -115,7 +116,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
             .expect("SPI config is valid")
             .with_sck(p.GPIO22)
             .with_mosi(p.GPIO21)
-            .with_dma(p.DMA_CH0)
+            .with_dma(p.DMA_AXI_CH0)
             .into_async();
 
         NiceView::new(spi, cs)
