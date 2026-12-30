@@ -1,6 +1,6 @@
 //! Text widget templates: literal text with `{token}` placeholders.
 
-use core::fmt::{self, Write};
+use core::fmt::Write;
 
 use heapless::{String, Vec};
 use msgpck::{Marker, MsgPack, MsgUnpack, Piece, UnpackErr};
@@ -8,12 +8,13 @@ use msgpck::{Marker, MsgPack, MsgUnpack, Piece, UnpackErr};
 use super::{MAX_TEXT_LEN, RenderError, ScreenState};
 use crate::event::Half;
 
-/// Most parts a template can be split into. Literal and token parts alternate, so this allows a
-/// handful of tokens.
+// The max amount of parts a template can contain.
+// TODO: Consider what a reasonable value should be.
 const MAX_PARTS: usize = 8;
+/// The maximum length of the text after token expansion
+pub const MAX_EXPANDED_TEXT_LEN: usize = MAX_TEXT_LEN;
 
-/// Text that may contain `{token}` placeholders. Checked and split into parts once, when it is
-/// created.
+/// Text that may contain templated components, parts are guaranteed to be valid.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Template(Vec<Part, MAX_PARTS>);
 
@@ -38,7 +39,7 @@ impl Template {
         Ok(Self(parts))
     }
 
-    /// The template as text, with the tokens in their `{name}` form.
+    /// The template as text without token expansion.
     pub fn to_text(&self) -> String<MAX_TEXT_LEN> {
         let mut text = String::new();
         for part in &self.0 {
@@ -48,31 +49,44 @@ impl Template {
         text
     }
 
-    /// Fills in the tokens. Returns [RenderError::MissingValue] while a token has no value yet.
-    pub fn expand(&self, state: &ScreenState<'_>) -> Result<String<64>, RenderError> {
+    /// Expands the tokens based on the current [ScreenState].
+    /// Returns [RenderError::MissingValue] if a token has no value yet.
+    pub fn expand(
+        &self,
+        state: &ScreenState<'_>,
+    ) -> Result<String<MAX_EXPANDED_TEXT_LEN>, RenderError> {
         let mut out = String::new();
         let mut missing = false;
 
         for part in &self.0 {
             match part {
-                Part::Text(text) => push(&mut out, text)?,
-                Part::Token(Token::Half) => push(
-                    &mut out,
-                    match state.half {
+                Part::Text(text) => out.push_str(&text).map_err(|_| RenderError::TextTooLong)?,
+                Part::Token(Token::Half) => {
+                    let half_text = match state.half {
                         Half::Left => "Left",
                         Half::Right => "Right",
-                    },
-                )?,
+                    };
+
+                    out.push_str(&half_text)
+                        .map_err(|_| RenderError::TextTooLong)?;
+                }
                 Part::Token(Token::Switch) => match state.last_switch {
-                    Some(switch) => write_to(&mut out, format_args!("{switch}"))?,
+                    Some(switch) => {
+                        let text = format_args!("{switch}");
+                        out.write_fmt(text).map_err(|_| RenderError::TextTooLong)?;
+                    }
                     None => missing = true,
                 },
                 Part::Token(Token::Layer) => match state.layer {
-                    Some((x, y)) => write_to(&mut out, format_args!("{x},{y}"))?,
+                    Some((x, y)) => {
+                        let text = format_args!("{x},{y}");
+                        out.write_fmt(text).map_err(|_| RenderError::TextTooLong)?;
+                    }
                     None => missing = true,
                 },
                 Part::Token(Token::Battery) => {
-                    write_to(&mut out, format_args!("{}%", state.battery_percent))?
+                    let text = format_args!("{}%", state.battery_percent);
+                    out.write_fmt(text).map_err(|_| RenderError::TextTooLong)?;
                 }
             }
         }
@@ -85,7 +99,6 @@ impl Template {
     }
 }
 
-/// Sent as the template's text, so the wire format is the same as a plain string.
 impl MsgPack for Template {
     fn pack(&self) -> impl Iterator<Item = Piece<'_>> {
         let len: usize = self.0.iter().map(|part| part.as_str().len()).sum();
@@ -161,7 +174,7 @@ impl Token {
     }
 }
 
-/// Splits a template into literal text and tokens, one part at a time.
+/// Parses the text into a template, validating that any template values `{ABC}` are supported.
 fn parse(template: &str) -> impl Iterator<Item = Result<Part, RenderError>> + '_ {
     let mut rest = template;
 
@@ -190,12 +203,4 @@ fn parse(template: &str) -> impl Iterator<Item = Result<Part, RenderError>> + '_
         rest = &rest[end + 1..];
         Some(Token::from_name(name).map(Part::Token))
     })
-}
-
-fn push(out: &mut String<64>, s: &str) -> Result<(), RenderError> {
-    out.push_str(s).map_err(|_| RenderError::TextTooLong)
-}
-
-fn write_to(out: &mut String<64>, args: fmt::Arguments<'_>) -> Result<(), RenderError> {
-    out.write_fmt(args).map_err(|_| RenderError::TextTooLong)
 }

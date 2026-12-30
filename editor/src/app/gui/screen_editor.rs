@@ -1,9 +1,8 @@
-use egui::{Button, Color32, ComboBox, DragValue, Rect, RichText, ScrollArea, Sense, Ui, Vec2};
+use egui::{Button, Color32, ComboBox, DragValue, RichText, ScrollArea, Ui};
 use tk_pie::{
     event::Half,
     niceview::{
         DISP_HEIGHT, DISP_WIDTH, Icon, KeyboardDisplay, TextVariant,
-        color::Color,
         screen::{
             MAX_WIDGETS, RenderError, Screen, ScreenState, Template, Widget, WidgetKind,
             WidgetRenderer,
@@ -11,13 +10,14 @@ use tk_pie::{
     },
 };
 
-use crate::app::serial::{ConnectionState, RESPONSE_TIMEOUT, ScreenReply, SerialState};
-
-/// Screen pixels to editor pixels.
-const SCALE: f32 = 4.0;
-const WHITE: Color32 = Color32::from_rgb(160, 230, 180);
-const BLACK: Color32 = Color32::from_rgb(20, 40, 30);
 const ERROR: Color32 = Color32::RED;
+
+use crate::app::{
+    gui::screen_editor::preview::Preview,
+    serial::{ConnectionState, RESPONSE_TIMEOUT, ScreenReply, SerialState},
+};
+
+mod preview;
 
 const TEXT_VARIANTS: [TextVariant; 3] = [
     TextVariant::Regular,
@@ -90,32 +90,6 @@ fn error_message(error: RenderError) -> &'static str {
         RenderError::TooManyParts => "The text has too many tokens.",
         RenderError::MissingValue => "",
     }
-}
-
-/// A display that keeps its pixels in memory, so the preview is drawn by the same code as the
-/// keyboard. `true` is white.
-struct Preview {
-    pixels: [[bool; DISP_HEIGHT]; DISP_WIDTH],
-}
-
-impl KeyboardDisplay for Preview {
-    async fn clear_display(&mut self) {
-        self.fill_white();
-    }
-
-    async fn flush(&mut self) {}
-
-    fn fill_white(&mut self) {
-        self.pixels = [[true; DISP_HEIGHT]; DISP_WIDTH];
-    }
-
-    fn draw_pixel(&mut self, x: usize, y: usize, color: Color) {
-        if x < DISP_WIDTH && y < DISP_HEIGHT {
-            self.pixels[x][y] = matches!(color, Color::White);
-        }
-    }
-
-    async fn write(&mut self, _data: &[u8]) {}
 }
 
 impl Default for ScreenEditor {
@@ -240,7 +214,7 @@ impl ScreenEditor {
         });
 
         match render_preview(&self.drawn_screen(), self.half) {
-            Ok(preview) => paint_preview(ui, &preview),
+            Ok(preview) => preview.paint(ui),
             Err(error) => {
                 ui.label(RichText::new(error_message(error)).color(ERROR));
             }
@@ -482,9 +456,7 @@ fn position(ui: &mut Ui, x: &mut u8, y: &mut u8) {
 /// Draw `screen` the way the keyboard does, using sample values for the live state.
 /// The video is not drawn, because the editor does not have the video.
 fn render_preview(screen: &Screen, half: Half) -> Result<Preview, RenderError> {
-    let mut preview = Preview {
-        pixels: [[false; DISP_HEIGHT]; DISP_WIDTH],
-    };
+    let mut preview = Preview::new();
     preview.fill_white();
 
     preview
@@ -517,19 +489,5 @@ fn expand_sample(template: &str, state: &ScreenState<'_>) -> String {
             Err(error) => format!("{error:?}"),
         },
         Err(error) => format!("{error:?}"),
-    }
-}
-
-fn paint_preview(ui: &mut Ui, preview: &Preview) {
-    let size = Vec2::new(DISP_WIDTH as f32, DISP_HEIGHT as f32) * SCALE;
-    let (response, painter) = ui.allocate_painter(size, Sense::hover());
-    let origin = response.rect.min;
-
-    for (x, column) in preview.pixels.iter().enumerate() {
-        for (y, &on) in column.iter().enumerate() {
-            let min = origin + Vec2::new(x as f32, y as f32) * SCALE;
-            let color = if on { WHITE } else { BLACK };
-            painter.rect_filled(Rect::from_min_size(min, Vec2::splat(SCALE)), 0.0, color);
-        }
     }
 }
