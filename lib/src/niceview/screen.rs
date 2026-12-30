@@ -30,7 +30,7 @@ pub static SCREEN_REPLY: Signal<CS, Screen> = Signal::new();
 pub const MAX_WIDGETS: usize = 16;
 
 /// Most characters a text widget can hold, before tokens are expanded.
-pub const MAX_TEXT_LEN: usize = 32;
+pub const MAX_TEXT_LEN: usize = 48;
 
 /// A decoded video frame, as produced by the video decoder.
 pub type VideoFrame = [[bool; DISP_HEIGHT]; DISP_WIDTH];
@@ -50,16 +50,15 @@ impl Widget {
 
 #[derive(Clone, Debug, PartialEq, Eq, MsgPack, MsgUnpack)]
 pub enum WidgetKind {
-    /// Text, where `{token}` placeholders are replaced with live values. Not drawn while a
-    /// token has no value yet.
+    /// Text, where `{token}` placeholders are replaced with live values.
+    /// Not drawn when a token doesn't have a value.
     Text {
         size: TextVariant,
         template: Template,
     },
 
-    Icon {
-        icon: Icon,
-    },
+    /// Static icon.
+    Icon { icon: Icon },
 
     /// Icon for current status of bluetooth.
     Bluetooth,
@@ -71,11 +70,7 @@ pub enum WidgetKind {
     Battery,
 
     /// Fills a rectangle with white.
-    Rectangle {
-        width: u8,
-        height: u8,
-        filled: bool,
-    },
+    Rectangle { width: u8, height: u8, filled: bool },
 
     /// The current video frame, from [ScreenState::video]. Not drawn if there is none.
     Video,
@@ -154,8 +149,8 @@ impl ScreenState<'_> {
 /// Why a screen could not be drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RenderError {
-    /// A text token has no value yet, such as `{switch}` before any key press. Widgets with this
-    /// error are skipped, not drawn.
+    /// A text token has no value yet, such as `{switch}` before any key press.
+    /// Widgets with this error are skipped, not drawn.
     MissingValue,
     /// A `{` without a matching `}`.
     UnclosedToken,

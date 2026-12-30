@@ -1,73 +1,30 @@
-use egui::{Button, Color32, ComboBox, DragValue, RichText, ScrollArea, Ui};
+use egui::{Button, Color32, RichText, ScrollArea, Ui};
 use tk_pie::{
     event::Half,
     niceview::{
-        DISP_HEIGHT, DISP_WIDTH, Icon, KeyboardDisplay, TextVariant,
-        screen::{
-            MAX_WIDGETS, RenderError, Screen, ScreenState, Template, Widget, WidgetKind,
-            WidgetRenderer,
-        },
+        KeyboardDisplay,
+        screen::{RenderError, Screen, ScreenState, WidgetKind, WidgetRenderer},
     },
 };
 
 const ERROR: Color32 = Color32::RED;
 
 use crate::app::{
-    gui::screen_editor::preview::Preview,
+    gui::screen_editor::{
+        edit_widgets::{EditWidget, render_error_message, show_widgets_list},
+        preview::Preview,
+    },
     serial::{ConnectionState, RESPONSE_TIMEOUT, ScreenReply, SerialState},
 };
 
+mod edit_widgets;
+mod help;
 mod preview;
 
-const TEXT_VARIANTS: [TextVariant; 3] = [
-    TextVariant::Regular,
-    TextVariant::Large,
-    TextVariant::LargeBold,
-];
-
 pub struct ScreenEditor {
-    half: Half,
     widgets: Vec<EditWidget>,
     status: Option<String>,
-}
-
-/// An editable widget.
-#[derive(Debug, Clone)]
-struct EditWidget {
-    widget: Widget,
-    widget_data: EditWidgetData,
-    error: Option<&'static str>,
-}
-
-impl EditWidget {
-    fn new(widget: Widget) -> Self {
-        let edit_data = EditWidgetData::from_kind(&widget.kind);
-        Self {
-            widget,
-            widget_data: edit_data,
-            error: None,
-        }
-    }
-}
-
-// TODO: Consider if there's a better solution to this.
-/// "Duplicate" data type of Widget kind in the sense that each case represents
-/// an intermediate, editable state for a widget kind.
-/// Multiple WidgetKinds can correspond to the same EditWidgetData type.
-/// Used to allow having invalid states whilst editing but not in the final Widget.
-#[derive(Debug, Clone)]
-enum EditWidgetData {
-    Text(String),
-    None,
-}
-
-impl EditWidgetData {
-    fn from_kind(kind: &WidgetKind) -> Self {
-        match kind {
-            WidgetKind::Text { .. } => Self::Text(String::new()),
-            _ => Self::None,
-        }
-    }
+    screen_state: ScreenState<'static>,
 }
 
 fn widget_kind_label(kind: &WidgetKind) -> &'static str {
@@ -82,22 +39,16 @@ fn widget_kind_label(kind: &WidgetKind) -> &'static str {
     }
 }
 
-fn error_message(error: RenderError) -> &'static str {
-    match error {
-        RenderError::UnclosedToken => "A '{' has no matching '}'.",
-        RenderError::UnknownToken => "Unknown token. Use {half}, {switch}, {layer} or {battery}.",
-        RenderError::TextTooLong => "The text is too long.",
-        RenderError::TooManyParts => "The text has too many tokens.",
-        RenderError::MissingValue => "",
-    }
-}
-
 impl Default for ScreenEditor {
     fn default() -> Self {
         let mut editor = Self {
-            half: Half::Left,
             widgets: Vec::new(),
             status: None,
+            screen_state: ScreenState {
+                last_switch: Some(3),
+                layer: Some((0, 0)),
+                ..ScreenState::new(Half::Left)
+            },
         };
         editor.reset();
         editor
@@ -130,48 +81,15 @@ impl ScreenEditor {
             .resizable(true)
             .size_range(200.0..=400.0)
             .show(ui, |ui| {
-                self.show_help(ui);
+                help::show_help(ui, &self.screen_state);
             });
 
         egui::CentralPanel::default().show(ui, |ui| {
             ScrollArea::vertical().show(ui, |ui| {
                 self.show_preview(ui);
-                self.show_widgets(ui);
+                show_widgets_list(ui, &mut self.widgets);
                 self.show_actions(ui, serial);
             });
-        });
-    }
-
-    fn show_help(&self, ui: &mut Ui) {
-        let state = sample_state(self.half);
-
-        ScrollArea::vertical().show(ui, |ui| {
-            ui.heading("Text templates");
-            ui.label(
-                "Text widgets can contain template values in curly braces. Each token is replaced with \
-                 its value when the screen is drawn.",
-            );
-            ui.add_space(4.0);
-            ui.label("Example: \"Switch {switch} on layer {layer}\" shows \"Switch 3 on layer 0,0\".");
-
-            ui.add_space(8.0);
-            ui.strong("Tokens");
-            egui::Grid::new("screen_tokens")
-                .striped(true)
-                .show(ui, |ui| {
-                    ui.label("Token");
-                    ui.label("Description");
-                    ui.label("Sample value");
-                    ui.end_row();
-                    for (token, meaning) in TOKENS {
-                        ui.monospace(token);
-                        ui.label(meaning);
-                        ui.label(expand_sample(token, &state));
-                        ui.end_row();
-                    }
-                });
-
-            ui.add_space(8.0);
         });
     }
 
@@ -209,109 +127,25 @@ impl ScreenEditor {
 
     fn show_preview(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.half, Half::Left, "Left");
-            ui.selectable_value(&mut self.half, Half::Right, "Right");
+            ui.selectable_value(&mut self.screen_state.half, Half::Left, "Left");
+            ui.selectable_value(&mut self.screen_state.half, Half::Right, "Right");
         });
 
-        match render_preview(&self.drawn_screen(), self.half) {
+        match self.render_preview() {
             Ok(preview) => preview.paint(ui),
             Err(error) => {
-                ui.label(RichText::new(error_message(error)).color(ERROR));
+                ui.label(RichText::new(render_error_message(error)).color(ERROR));
             }
         }
     }
 
-    fn show_widgets(&mut self, ui: &mut Ui) {
-        let count = self.widgets.len();
-        let mut action = None;
+    fn render_preview(&self) -> Result<Preview, RenderError> {
+        let mut preview = Preview::new();
+        preview.fill_white();
 
-        for (index, item) in self.widgets.iter_mut().enumerate() {
-            ui.add_space(4.0);
-            ui.group(|ui| {
-                ui.horizontal(|ui| {
-                    ui.label(format!(
-                        "{}. {}",
-                        index + 1,
-                        widget_kind_label(&item.widget.kind)
-                    ));
-                    if ui.add_enabled(index > 0, Button::new("Up")).clicked() {
-                        action = Some((index, Action::Up));
-                    }
-                    if ui
-                        .add_enabled(index + 1 < count, Button::new("Down"))
-                        .clicked()
-                    {
-                        action = Some((index, Action::Down));
-                    }
-                    if ui.button("Remove").clicked() {
-                        action = Some((index, Action::Remove));
-                    }
-                });
-
-                edit_widget(ui, index, item);
-            });
-        }
-
-        match action {
-            Some((index, Action::Remove)) => {
-                self.widgets.remove(index);
-            }
-            Some((index, Action::Up)) => self.widgets.swap(index, index - 1),
-            Some((index, Action::Down)) => self.widgets.swap(index, index + 1),
-            None => {}
-        }
-
-        ui.add_space(12.0);
-        ui.heading("Add widgets");
-        ui.horizontal_wrapped(|ui| {
-            let can_add = self.widgets.len() < MAX_WIDGETS;
-            if ui.add_enabled(can_add, Button::new("Add text")).clicked() {
-                self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Text {
-                        size: TextVariant::Regular,
-                        template: Template::new(),
-                    })));
-            }
-            if ui.add_enabled(can_add, Button::new("Add icon")).clicked() {
-                self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Icon {
-                        icon: Icon::Pie,
-                    })));
-            }
-            if ui
-                .add_enabled(can_add, Button::new("Add bluetooth"))
-                .clicked()
-            {
-                self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Bluetooth)));
-            }
-            if ui.add_enabled(can_add, Button::new("Add usb")).clicked() {
-                self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Usb)));
-            }
-            if ui
-                .add_enabled(can_add, Button::new("Add battery"))
-                .clicked()
-            {
-                self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Battery)));
-            }
-            if ui
-                .add_enabled(can_add, Button::new("Add rectangle"))
-                .clicked()
-            {
-                self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Rectangle {
-                        width: 25,
-                        height: 25,
-                        filled: true,
-                    })));
-            }
-            if ui.add_enabled(can_add, Button::new("Add video")).clicked() {
-                self.widgets
-                    .push(EditWidget::new(Widget::new_for(WidgetKind::Video)));
-            }
-        });
+        preview
+            .render_screen(&self.drawn_screen(), &self.screen_state)
+            .map(|()| preview)
     }
 
     fn show_actions(&mut self, ui: &mut Ui, serial: &mut SerialState) {
@@ -347,147 +181,5 @@ impl ScreenEditor {
         if let Some(status) = &self.status {
             ui.label(status);
         }
-    }
-}
-
-enum Action {
-    Up,
-    Down,
-    Remove,
-}
-
-/// Editing view of one widget.
-fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
-    let x = &mut item.widget.x;
-    let y = &mut item.widget.y;
-
-    position(ui, x, y);
-
-    match (&mut item.widget.kind, &mut item.widget_data) {
-        (WidgetKind::Text { size, template }, EditWidgetData::Text(text)) => {
-            ui.horizontal(|ui| {
-                ui.label("Text");
-                let response = ui.text_edit_singleline(text);
-                if response.changed() {
-                    match Template::parse(&text) {
-                        Ok(new) => {
-                            *template = new;
-                            item.error = None;
-                        }
-                        Err(error) => item.error = Some(error_message(error)),
-                    }
-                }
-            });
-            if let Some(error) = item.error {
-                ui.label(RichText::new(error).color(ERROR));
-            }
-
-            ComboBox::from_id_salt(("text-size", index))
-                .selected_text(format!("{size:?}"))
-                .show_ui(ui, |ui| {
-                    for variant in TEXT_VARIANTS {
-                        ui.selectable_value(size, variant, format!("{variant:?}"));
-                    }
-                });
-        }
-
-        (WidgetKind::Icon { icon }, EditWidgetData::None) => {
-            ComboBox::from_id_salt(("icon", index))
-                .selected_text(format!("{icon:?}"))
-                .show_ui(ui, |ui| {
-                    for variant in Icon::ALL {
-                        ui.selectable_value(icon, *variant, format!("{variant:?}"));
-                    }
-                });
-        }
-
-        (
-            WidgetKind::Rectangle {
-                width,
-                height,
-                filled,
-            },
-            EditWidgetData::None,
-        ) => {
-            ui.horizontal(|ui| {
-                ui.label("Width");
-                ui.add(DragValue::new(width).range(1..=DISP_WIDTH as u8));
-                ui.label("Height");
-                ui.add(DragValue::new(height).range(1..=DISP_HEIGHT as u8));
-
-                ui.label("Filled");
-                ComboBox::from_id_salt(("filled", index))
-                    .selected_text(if *filled { "Yes" } else { "No" })
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(filled, true, "Yes");
-                        ui.selectable_value(filled, false, "No");
-                    })
-            });
-        }
-
-        (WidgetKind::Video, EditWidgetData::None) => {
-            // TODO: Actually render something to mark out the area (not sure what, rectangle?)
-            ui.label("Shows the video, starting at the provided offset and covering a screen-sized area.");
-        }
-
-        (kind, EditWidgetData::None) => {
-            ui.label(format!(
-                "Display current status of {}",
-                widget_kind_label(kind)
-            ));
-        }
-
-        // TODO: Ideally we'd like to only be able to have valid cases here so this arm wouldn't be needed.
-        (kind, edit_data) => {
-            log::error!("Invalid combination of kind {kind:?} and data {edit_data:?}");
-        }
-    }
-}
-
-fn position(ui: &mut Ui, x: &mut u8, y: &mut u8) {
-    ui.horizontal(|ui| {
-        ui.label("x");
-        ui.add(DragValue::new(x).range(0..=DISP_WIDTH as u8 - 1));
-        ui.label("y");
-        ui.add(DragValue::new(y).range(0..=DISP_HEIGHT as u8 - 1));
-    });
-}
-
-/// Draw `screen` the way the keyboard does, using sample values for the live state.
-/// The video is not drawn, because the editor does not have the video.
-fn render_preview(screen: &Screen, half: Half) -> Result<Preview, RenderError> {
-    let mut preview = Preview::new();
-    preview.fill_white();
-
-    preview
-        .render_screen(screen, &sample_state(half))
-        .map(|()| preview)
-}
-
-/// The live values the preview is drawn with. Also shown in the token help.
-fn sample_state(half: Half) -> ScreenState<'static> {
-    ScreenState {
-        last_switch: Some(3),
-        layer: Some((0, 0)),
-        ..ScreenState::new(half)
-    }
-}
-
-/// Tokens that can be used in text widgets, with what they stand for.
-const TOKENS: [(&str, &str); 4] = [
-    ("{half}", "Left or Right"),
-    ("{switch}", "last pressed switch"),
-    ("{layer}", "active layer, as x,y"),
-    ("{battery}", "battery level"),
-];
-
-/// What a template expands to with the sample values.
-fn expand_sample(template: &str, state: &ScreenState<'_>) -> String {
-    match Template::parse(template) {
-        Ok(template) => match template.expand(state) {
-            Ok(text) => text.as_str().to_owned(),
-            Err(error) => format!("{error:?}"),
-        },
-        Err(error) => format!("{error:?}"),
     }
 }
