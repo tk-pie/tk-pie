@@ -14,7 +14,7 @@ async fn main(spawner: embassy_executor::Spawner) -> ! {
     use tk_pie::{board::MappedBoard, event::Half, keyboard::KeyboardConfig, layer::Layer};
 
     tk_pie::run(spawner, |board| {
-        use tk_pie::lights::NoopLightDriver;
+        use tk_pie::{keyboard::SWITCH_COUNT, ws2812::Ws2812};
 
         let layers = include_bytes!("left.layers.pc");
         let Ok(layers): Result<Vec<Vec<Layer>>, _> = postcard::from_bytes(layers) else {
@@ -58,7 +58,7 @@ async fn main(spawner: embassy_executor::Spawner) -> ! {
             // each number is the index of the LED for the switch of that index.
             // led_map: [4, 3, 2, 1, 0, 5, 6, 7, 8, 9, 14, 13, 12, 11, 10, 15, 16, 17],
             // TODO: fill this array with the correct values for all 22 switches
-            led_map: [4, 3, 2, 1, 0, 5],
+            led_map: [0, 1, 2, 3, 4, 5],
             // TODO: fill this array with the correct values for all 22 switches
             switch_coords: [
                 (0, 1), // switch 0 is at x=0, y=1
@@ -84,7 +84,15 @@ async fn main(spawner: embassy_executor::Spawner) -> ! {
                 // (4, 4),
                 // (5, 4),
             ],
-            led_driver: NoopLightDriver, // TODO
+            // #[cfg(feature = "esp32s31")]
+            led_driver: Ws2812::new(
+                board.PARL_IO,
+                board.DMA_AXI_CH0,
+                board.GPIO34.into(),
+                SWITCH_COUNT,
+            ), // TODO
+            // #[cfg(feature = "esp32c6")]
+            // led_driver: NoopLightDriver, // TODO
             layers,
         };
 

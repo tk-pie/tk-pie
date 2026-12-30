@@ -8,11 +8,6 @@ use embassy_time::{Duration, Instant, Timer};
 use log::{debug, error, info, warn};
 use static_cell::StaticCell;
 
-#[cfg(target_arch = "riscv32")]
-use crate::lights::NoopLightDriver;
-
-#[cfg(target_arch = "arm")]
-use crate::ws2812::Ws2812;
 #[cfg(target_arch = "arm")]
 use embassy_rp::{
     gpio::{Pin, Pull},
@@ -42,8 +37,10 @@ use crate::{
 type LedDriver = Ws2812<PIO1>;
 
 // TODO: Implement LED driver for RISC-V
-#[cfg(target_arch = "riscv32")]
-type LedDriver = NoopLightDriver;
+#[cfg(all(target_arch = "riscv32", feature = "esp32c6"))]
+type LedDriver = crate::lights::NoopLightDriver;
+#[cfg(all(target_arch = "riscv32", feature = "esp32s31"))]
+type LedDriver = crate::ws2812::Ws2812;
 
 pub struct KeyboardConfig {
     /// Whether this is the left or right board.

@@ -52,7 +52,6 @@ embassy-rp = { workspace = true, features = ["rp2040", "time-driver", "critical-
 embassy-usb = { workspace = true, features = ["usbd-hid"] }
 embassy-usb-driver.workspace = true
 embedded-alloc = { workspace = true, features = ["llff"] }
-fixed.workspace = true
 usb-device.workspace = true
 usbd-hid.workspace = true
 
@@ -75,6 +74,7 @@ embassy-crypto-rustcrypto = { git = "https://github.com/embassy-rs/embassy.git",
     "embassy-crypto-aes128-cmac",
     "embassy-crypto-p256-ecdh",
 ], optional = true }
+zerocopy.workspace = true
 
 # Dev-dependencies for non-embedded.
 [target.'cfg(not(target_os = "none"))'.dev-dependencies]

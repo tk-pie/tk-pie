@@ -16,7 +16,9 @@ pub trait Shader {
     }
 }
 
+#[derive(Default)]
 pub enum Shaders {
+    #[default]
     OrthoRainbow,
     LsdHyperspace,
 

@@ -90,6 +90,15 @@ pub struct Board {
     #[cfg(not(feature = "esp32s31"))]
     pub GPIO29: esp_hal::peripherals::GPIO29<'static>,
     pub GPIO30: esp_hal::peripherals::GPIO30<'static>,
+
+    // TODO
+    #[cfg(feature = "esp32s31")]
+    pub GPIO34: esp_hal::peripherals::GPIO34<'static>,
+
+    #[cfg(feature = "esp32s31")]
+    pub PARL_IO: esp_hal::peripherals::PARL_IO<'static>,
+    #[cfg(feature = "esp32s31")]
+    pub DMA_AXI_CH0: esp_hal::peripherals::DMA_AXI_CH0<'static>,
 }
 
 /// A [Board] with the keyboard pins mapped.

@@ -22,6 +22,10 @@ pub mod interrupts;
 #[cfg(all(target_os = "none", target_arch = "arm"))]
 pub mod panic_handler;
 #[cfg(all(target_os = "none", target_arch = "arm"))]
+#[path = "./ws2812_pio.rs"]
+pub mod ws2812;
+#[cfg(all(target_os = "none", target_arch = "riscv32"))]
+#[path = "./ws2812_parlio.rs"]
 pub mod ws2812;
 
 pub mod atomics;

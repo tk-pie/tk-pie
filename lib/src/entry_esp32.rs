@@ -10,7 +10,6 @@ use esp_hal::{
 
 #[cfg(feature = "niceview")]
 use crate::esp32_niceview::{NiceView, niceview_task};
-use crate::event::button;
 #[cfg(feature = "wired-hemicom")]
 use crate::hemicom::uart;
 use crate::keyboard::KbEvents;
@@ -96,6 +95,12 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
         #[cfg(not(feature = "esp32s31"))]
         GPIO29: p.GPIO29,
         GPIO30: p.GPIO30,
+        #[cfg(feature = "esp32s31")]
+        GPIO34: p.GPIO34,
+        #[cfg(feature = "esp32s31")]
+        PARL_IO: p.PARL_IO,
+        #[cfg(feature = "esp32s31")]
+        DMA_AXI_CH0: p.DMA_AXI_CH0,
     };
 
     let board: MappedBoard = init(board);
@@ -116,7 +121,7 @@ pub async fn run(spawner: Spawner, init: InitFn) -> ! {
             .expect("SPI config is valid")
             .with_sck(p.GPIO22)
             .with_mosi(p.GPIO21)
-            .with_dma(p.DMA_AXI_CH0)
+            .with_dma(p.DMA_AXI_CH1)
             .into_async();
 
         NiceView::new(spi, cs)
