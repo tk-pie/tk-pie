@@ -20,7 +20,6 @@ const FRAMETIME: Duration = Duration::from_millis(16);
 
 const IDLE_ANIM: Shaders = Shaders::OrthoRainbow;
 
-#[derive(Default)]
 enum LightsState {
     Active {
         keys: [KeyLedState; SWITCH_COUNT],
@@ -29,9 +28,14 @@ enum LightsState {
     },
     PoweringOff(PowerOffAnim),
     PoweringOn(PowerOnAnim),
-    #[default]
     PoweredOff,
     Idle(Shaders),
+}
+
+impl Default for LightsState {
+    fn default() -> Self {
+        LightsState::Idle(Shaders::OrthoRainbow)
+    }
 }
 
 impl LightsState {

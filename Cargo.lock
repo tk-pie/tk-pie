@@ -6475,7 +6475,6 @@ dependencies = [
  "esp-println",
  "esp-radio",
  "esp-rtos",
- "fixed",
  "futures",
  "glam",
  "heapless 0.9.4",
@@ -6498,6 +6497,7 @@ dependencies = [
  "usbd-hid 0.10.2",
  "xbm-converter",
  "xbm-image",
+ "zerocopy",
 ]
 
 [[package]]
