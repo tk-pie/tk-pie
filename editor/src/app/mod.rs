@@ -4,7 +4,6 @@ mod key_mapper;
 mod layouts;
 mod mat;
 mod ron_utils;
-mod screen_editor;
 mod serial;
 
 use clap::Parser;
@@ -18,6 +17,8 @@ use serde::{Deserialize, Serialize};
 use serial::SerialState;
 use std::{path::PathBuf, sync::Arc};
 use tokio::runtime::Runtime;
+
+use crate::app::gui::{layers_editor, screen_editor};
 
 #[derive(Parser)]
 struct Opt {
@@ -164,7 +165,7 @@ impl eframe::App for App {
 
         match tab {
             MainTab::KeyboardLayout => {
-                gui::central_panel::central_panel(
+                layers_editor::central_panel(
                     ui,
                     gui_settings,
                     &mut layouts.active,

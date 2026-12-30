@@ -11,7 +11,7 @@ use tk_pie::{
     },
 };
 
-use super::serial::{ConnectionState, RESPONSE_TIMEOUT, ScreenReply, SerialState};
+use crate::app::serial::{ConnectionState, RESPONSE_TIMEOUT, ScreenReply, SerialState};
 
 /// Screen pixels to editor pixels.
 const SCALE: f32 = 4.0;
@@ -31,25 +31,41 @@ pub struct ScreenEditor {
     status: Option<String>,
 }
 
-/// A widget in the editor. The text of a text widget is kept here while it is being typed, so an
-/// invalid draft is not lost. The widget itself keeps the last valid template.
+/// An editable widget.
+#[derive(Debug, Clone)]
 struct EditWidget {
     widget: Widget,
-    text: String,
+    widget_data: EditWidgetData,
     error: Option<&'static str>,
 }
 
 impl EditWidget {
     fn new(widget: Widget) -> Self {
-        let text = match &widget.kind {
-            WidgetKind::Text { template, .. } => template.to_text().as_str().to_owned(),
-            _ => String::new(),
-        };
-
+        let edit_data = EditWidgetData::from_kind(&widget.kind);
         Self {
             widget,
-            text,
+            widget_data: edit_data,
             error: None,
+        }
+    }
+}
+
+// TODO: Consider if there's a better solution to this.
+/// "Duplicate" data type of Widget kind in the sense that each case represents
+/// an intermediate, editable state for a widget kind.
+/// Multiple WidgetKinds can correspond to the same EditWidgetData type.
+/// Used to allow having invalid states whilst editing but not in the final Widget.
+#[derive(Debug, Clone)]
+enum EditWidgetData {
+    Text(String),
+    None,
+}
+
+impl EditWidgetData {
+    fn from_kind(kind: &WidgetKind) -> Self {
+        match kind {
+            WidgetKind::Text { .. } => Self::Text(String::new()),
+            _ => Self::None,
         }
     }
 }
@@ -115,8 +131,8 @@ impl Default for ScreenEditor {
 }
 
 impl ScreenEditor {
-    /// Handle replies from the keyboard. Must be called every frame, even when the screen tab is
-    /// not shown, so a reply is not left waiting.
+    /// Update that needs to be called each frame.
+    /// Listens & replies to messages from the keyboard.
     pub fn update(&mut self, ctx: &egui::Context, serial: &mut SerialState) {
         if let Some(reply) = serial.screen_reply.take() {
             self.status = Some(match reply {
@@ -134,7 +150,6 @@ impl ScreenEditor {
         }
     }
 
-    /// Show the screen editor in the central area.
     pub fn show(&mut self, ui: &mut Ui, serial: &mut SerialState) {
         // Must be before the central panel in order to render above rather than below it (and be hidden).
         egui::Panel::right("screen_help")
@@ -199,8 +214,8 @@ impl ScreenEditor {
             .collect();
     }
 
-    /// The screen to show or upload. Widgets keep their last valid template, so should always be valid.
-    /// Returns `None` if any widget is invalid, for some reason.
+    /// The screen to show or upload.
+    /// Returns `None` if any widget is invalid, for any reason.
     fn screen(&self) -> Option<Screen> {
         if self.widgets.iter().any(|item| item.error.is_some()) {
             return None;
@@ -209,7 +224,7 @@ impl ScreenEditor {
         Some(self.drawn_screen())
     }
 
-    /// The last valid screen.
+    /// Returns a fresh screen with the latest valid versions of each widget.
     fn drawn_screen(&self) -> Screen {
         let mut screen = Screen::default();
         for item in &self.widgets {
@@ -374,13 +389,13 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
 
     position(ui, x, y);
 
-    match &mut item.widget.kind {
-        WidgetKind::Text { size, template } => {
+    match (&mut item.widget.kind, &mut item.widget_data) {
+        (WidgetKind::Text { size, template }, EditWidgetData::Text(text)) => {
             ui.horizontal(|ui| {
                 ui.label("Text");
-                let response = ui.text_edit_singleline(&mut item.text);
+                let response = ui.text_edit_singleline(text);
                 if response.changed() {
-                    match Template::parse(&item.text) {
+                    match Template::parse(&text) {
                         Ok(new) => {
                             *template = new;
                             item.error = None;
@@ -402,7 +417,7 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
                 });
         }
 
-        WidgetKind::Icon { icon } => {
+        (WidgetKind::Icon { icon }, EditWidgetData::None) => {
             ComboBox::from_id_salt(("icon", index))
                 .selected_text(format!("{icon:?}"))
                 .show_ui(ui, |ui| {
@@ -412,11 +427,14 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
                 });
         }
 
-        WidgetKind::Rectangle {
-            width,
-            height,
-            filled,
-        } => {
+        (
+            WidgetKind::Rectangle {
+                width,
+                height,
+                filled,
+            },
+            EditWidgetData::None,
+        ) => {
             ui.horizontal(|ui| {
                 ui.label("Width");
                 ui.add(DragValue::new(width).range(1..=DISP_WIDTH as u8));
@@ -433,16 +451,21 @@ fn edit_widget(ui: &mut Ui, index: usize, item: &mut EditWidget) {
             });
         }
 
-        WidgetKind::Video => {
+        (WidgetKind::Video, EditWidgetData::None) => {
             // TODO: Actually render something to mark out the area (not sure what, rectangle?)
             ui.label("Shows the video, starting at the provided offset and covering a screen-sized area.");
         }
 
-        kind => {
+        (kind, EditWidgetData::None) => {
             ui.label(format!(
                 "Display current status of {}",
                 widget_kind_label(kind)
             ));
+        }
+
+        // TODO: Ideally we'd like to only be able to have valid cases here so this arm wouldn't be needed.
+        (kind, edit_data) => {
+            log::error!("Invalid combination of kind {kind:?} and data {edit_data:?}");
         }
     }
 }
@@ -456,8 +479,8 @@ fn position(ui: &mut Ui, x: &mut u8, y: &mut u8) {
     });
 }
 
-/// Draw `screen` the way the keyboard does, using sample values for the live state. The video is
-/// not drawn, because the editor does not have the video.
+/// Draw `screen` the way the keyboard does, using sample values for the live state.
+/// The video is not drawn, because the editor does not have the video.
 fn render_preview(screen: &Screen, half: Half) -> Result<Preview, RenderError> {
     let mut preview = Preview {
         pixels: [[false; DISP_HEIGHT]; DISP_WIDTH],

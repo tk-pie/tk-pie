@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-pub mod central_panel;
+pub mod layers_editor;
+pub mod screen_editor;
 pub mod side_panel;
 
 #[derive(Deserialize, Serialize)]
